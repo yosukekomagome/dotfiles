@@ -61,6 +61,8 @@ macOS本体、業務システム固有のNode.jsバージョン、プロジェ�
 
 ### 2.3 Git管理方針
 
+Git運用の基本方針、コミットメッセージ、コミット粒度などについては、[Git運用規約](git-policy.md) に従う。コミットメッセージの具体的な記述方法は、[コミットメッセージリファレンス](commit-reference.md) を参照する。
+
 | 管理ファイル                  | 更新時の扱い               |
 | ----------------------------- | -------------------------- |
 | `Brewfile`                    | 通常の更新では変更しない   |
@@ -519,6 +521,9 @@ Git管理された `package.toml` のリビジョン情報を利用して、プ�
 - [macOS 開発環境 構築・管理ガイド](../README.md)
 - [LazyVimプラグイン管理手順](lazyvim-plugin-management.md)
 - [Yaziセットアップ手順](yazi-setup.md)
+- [Git運用規約](git-policy.md)
+- [Git運用手順書](git-operations.md)
+- [コミットメッセージリファレンス](commit-reference.md)
 
 ### 6.2 公式ドキュメント
 

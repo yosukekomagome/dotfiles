@@ -92,6 +92,9 @@ WezTerm
 ├── README.md
 ├── setup.sh
 ├── docs/
+│   ├── commit-reference.md
+│   ├── git-operations.md
+│   ├── git-policy.md
 │   ├── lazyvim-plugin-management.md
 │   ├── maintenance.md
 │   └── yazi-setup.md
@@ -376,6 +379,12 @@ TypeScript・JavaScript・Lua・Markdown などのファイルを開き、LSP �
 ## 7. 日常の管理・メンテナンス
 
 設定ファイルは `~/dotfiles` 内で編集し、Git にコミットする。
+
+ブランチ戦略、コミットメッセージ、コミット粒度、マージ戦略、リリース管理などの Git 運用については、以下の共通ドキュメントに従う。これらは dotfiles、開発テンプレート、業務システムに共通して適用する。
+
+- [Git運用規約](docs/git-policy.md)：Git 運用の基本方針・規約
+- [Git運用手順書](docs/git-operations.md)：日常開発・リリース・障害復旧の手順
+- [コミットメッセージリファレンス](docs/commit-reference.md)：コミットメッセージの分類・記述例
 
 Homebrew パッケージの追加・削除に伴う構成変更は `Brewfile` に反映する。
 

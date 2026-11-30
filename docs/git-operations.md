@@ -1,0 +1,207 @@
+# Git運用手順
+
+[Git運用規約](git-policy.md) に従う。コマンド例はfish/macOS向け。ブランチ名・バージョンは例示。各コマンドの成功を確認してから次へ進む。未コミット変更がある場合は退避または完了させてからブランチを切り替える。
+
+## 1. 日常作業
+
+Main-onlyはmain、業務システムはdevelopで作業する。変更目的ごとにステージングし、差分を確認する。
+
+```fish
+git status -sb
+git diff
+git add -p
+git diff --cached --check
+git diff --cached
+git commit -m 'fix(store): 入力チェックを修正'
+git push
+```
+
+新規ファイルは必要に応じて `git add <path>` で追加する。機密情報や不要な生成物がないことを確認する。Neovim/gitsigns/lazygitも利用可。
+
+### dotfilesの定期更新
+
+既存のメンテナンス手順に従って更新・動作確認し、管理ツール単位でGit差分をコミットする。差分なしならコミット不要。GitのRevertは設定を戻すもので、インストール済みツールのダウングレードは別途行う。
+
+## 2. 作業ブランチ
+
+以下は業務システムの例。Main-onlyではdevelopをmainに置き換える。
+
+```fish
+git switch develop
+git fetch origin
+git merge --ff-only origin/develop
+git switch -c feature/store-registration
+```
+
+開発、Atomic Commit、必要な検証を行う。統合先が更新された場合、自分専用の作業ブランチならRebaseできる。
+
+```fish
+git switch develop
+git fetch origin
+git merge --ff-only origin/develop
+git switch feature/store-registration
+git rebase develop
+```
+
+コンフリクト時は内容を確認し修正後 `git add <path>`、`git rebase --continue`。中止は `git rebase --abort`。共有ブランチは履歴を書き換えずMerge Commitを選択する。未完成コミットの整理が必要なら自分専用の作業ブランチで `git rebase -i develop`。統合後に実行される状態を検証する。
+
+```fish
+npm run check
+npm run build
+git switch develop
+git merge --ff-only feature/store-registration
+git push origin develop
+git branch -d feature/store-registration
+```
+
+上記npmコマンドはv2/テンプレート用。dotfiles・v1では各環境に適した確認を実施する。リモート作業ブランチが不要になったら `git push origin --delete feature/store-registration`。削除前に統合済みか確認。Squashの場合は祖先関係だけでは統合を判定できないので差分を確認する。
+
+## 3. 定期リリース
+
+### 3.1. 準備
+
+本番の現行バージョン、直前の正常な成果物、アプリ設定・データのバックアップと復旧手順を確認する。作業ツリーがクリーンであることを確認する。リリース対象とバージョンを確定し、リリース完了までmainへの別の変更を避ける。
+
+```fish
+git fetch origin --tags
+git switch main
+git merge --ff-only origin/main
+git switch develop
+git merge --ff-only origin/develop
+git log --oneline main..develop
+git diff main develop
+git tag --list
+```
+
+ローカル・リモートmainが一致していること、本番の状態と整合していることを確認。次期開発を継続する場合はdevelopから `release/v2.1.0` を作成して対象を固定する。リリース対象に未反映のhotfixがあれば取り込み、再検証する。
+
+### 3.2. バージョン更新と検証
+
+例：2.0.0 → 2.1.0。初回は2.0.0-dev.0 → 2.0.0。未使用番号であることを確認。
+
+```fish
+npm version 2.1.0 --no-git-tag-version
+git add package.json package-lock.json
+git commit -m 'chore(release): バージョンを2.1.0に更新'
+npm ci
+npm run check
+npm run build
+```
+
+開発環境で動作確認し、初回リリース前はv1とv2の機能同等性を検証する。v1では既存環境に合うコマンドに置き換える。バージョン変更前後の依存関係・差分も確認。
+
+### 3.3. mainへの統合と成果物確定
+
+```fish
+git switch main
+git merge --no-ff develop -m 'chore(release): v2.1.0をリリース'
+npm ci
+npm run check
+npm run build
+git status -sb
+git rev-parse HEAD
+node --version
+npm --version
+```
+
+releaseブランチ利用時はマージ元をそのブランチに置き換える。コンフリクト解消を伴う場合は統合後の状態を改めて検証する。クリーンな成果物出力先に、本番用設定でビルドする。実際に反映するJS/CSSを保存し、コミットハッシュ、バージョン、対象アプリとの対応を記録する。開発環境向け設定や機密情報を混入させない。必要に応じてZIP、manifest、SHA-256を作成する。
+
+### 3.4. 本番反映と公開
+
+本番環境への適用は手動。動作確認成功後、実際に反映したコミットを対象としてAnnotated Tagを作成する。成功前にリモートmainやタグを公開しない。
+
+```fish
+git tag -a v2.1.0 -m 'Release v2.1.0'
+git push --atomic origin main v2.1.0
+```
+
+atomic pushが利用できない場合は個別Pushの結果を確認し、整合を取る。Push失敗時は本番反映済みの記録を維持し、原因を解消して公開する。タグの付け替えやForce Pushを行わない。
+
+GitHub Releasesにタグ、同名のRelease、リリースノート、実際の本番成果物を登録する。自動生成のSource code ZIPはビルド済み成果物ではない。保存先はアクセス権・社内規程を確認する。
+
+### 3.5. developへの同期
+
+```fish
+git switch develop
+git merge --ff-only main
+git push origin develop
+```
+
+Fast-forward不可の場合は状態を確認し `git merge --no-ff main -m 'chore(merge): 本番リリースの変更を反映'` を実施して検証後Pushする。releaseブランチ利用時は同期・本番確認後に削除する。
+
+## 4. 緊急リリース
+
+現行本番とmainが整合していることを確認する。
+
+```fish
+git fetch origin --tags
+git switch main
+git merge --ff-only origin/main
+git switch -c hotfix/approval-error
+```
+
+修正・コミット・検証し、通常はPATCH更新（非互換変更等は影響に応じて判定）。バージョン更新手順は定期リリースと同じ。次期開発の変更は含めない。
+
+```fish
+git switch main
+git merge --no-ff hotfix/approval-error -m 'chore(release): v2.1.1をリリース'
+```
+
+定期リリースと同様に最終ビルド、本番反映、動作確認、タグ作成・Push、GitHub Releases登録を実施。mainをdevelopに同期する。別のreleaseブランチが進行中の場合はそこにも必要な修正を反映して検証する。バージョン情報が競合した場合は次のリリース予定番号と実際の稼働版を確認して解決する。全同期後にhotfixを削除する。
+
+## 5. 障害復旧
+
+- 本番反映前の失敗：タグ作成・Pushを行わない。マージ前のコミットを確認し、未公開のローカルmainだけを安全に戻す。未コミット変更・必要なコミットを退避する。公開済み履歴のReset・Force Pushは禁止。
+- 本番反映中・直後の失敗：本番復旧を優先。正常版の保存成果物を再適用する。設定・データ変更が伴う場合は互換性とバックアップ、復旧手順を確認し、単純なJS差し替えで復旧可能とはみなさない。障害・復旧結果・現在稼働版を記録する。
+- 公開済みリリースの不具合：旧成果物で緊急復旧可能な場合は適用し、稼働版を記録する。その後HotfixまたはRevertで新規リリースしmain/developを整合させる。タグは付け直さない。マージコミットのRevertは親の選択と再マージへの影響を確認する。
+
+v1からv2への初回切替では、直前のv1本番成果物および設定・データ復旧手順を用意する。切替方法、v1保守終了時期は別途決定する。
+
+## 6. リリースノートのテンプレート
+
+```markdown
+## リリース概要
+
+## 変更内容
+### Added（機能追加）
+### Changed（変更・改善）
+### Fixed（不具合修正）
+### Breaking Changes（非互換変更）
+
+## 本番反映情報
+- 本番反映日時：
+- 対象アプリ：
+- 動作確認結果：
+- kintoneアプリ設定の変更：
+- データ移行：
+
+## 成果物
+- ビルド成果物：
+- コミットハッシュ：
+- Node.jsバージョン：
+- npmバージョン：
+
+## 注意事項・ロールバック
+```
+
+該当しない変更セクションは省略可。復旧で稼働版が変更された場合も、日時と結果を追記する。
+
+## 7. コマンドリファレンス
+
+| 操作 | コマンド |
+| --- | --- |
+| 状態確認 | `git status -sb` |
+| 未ステージ差分 | `git diff` |
+| ステージ済み差分 | `git diff --cached` |
+| 差分の空白エラー確認 | `git diff --cached --check` |
+| 部分ステージ | `git add -p` |
+| 履歴グラフ | `git log --graph --oneline --decorate --all` |
+| リリース第一親履歴 | `git log --first-parent --oneline main` |
+| リリース間の変更 | `git diff v2.0.0 v2.1.0` |
+| リリース間のコミット | `git log --oneline v2.0.0..v2.1.0` |
+| 過去版の確認 | `git switch --detach v2.0.0` |
+| タグ一覧 | `git tag --list` |
+| 公開済み変更の取消 | `git revert <commit>` |
+| 通常のブランチ削除 | `git branch -d <branch>` |
+
+履歴の書き換え、強制削除、Reset等は対象と影響を確認して実行する。作業ブランチが未統合でも upstream の関係によって削除可能な場合があるため、統合先への到達可能性を確認する。
