@@ -58,6 +58,9 @@ git branch -d feature/store-registration
 
 ## 3. 定期リリース
 
+以下のnpmコマンドはkintone-v2を例とする。各プロジェクトの開発手順に従い、品質チェック・ビルドコマンドを適切に置き換える。
+開発・テスト環境用の成果物と本番環境用の成果物は明確に区別する。本番リリースでは、必ず本番環境用の設定で生成した成果物を使用する。
+
 ### 3.1. 準備
 
 本番の現行バージョン、直前の正常な成果物、アプリ設定・データのバックアップと復旧手順を確認する。作業ツリーがクリーンであることを確認する。リリース対象とバージョンを確定し、リリース完了までmainへの別の変更を避ける。
@@ -73,7 +76,7 @@ git diff main develop
 git tag --list
 ```
 
-ローカル・リモートmainが一致していること、本番の状態と整合していることを確認。次期開発を継続する場合はdevelopから `release/v2.1.0` を作成して対象を固定する。リリース対象に未反映のhotfixがあれば取り込み、再検証する。
+ローカル・リモートmainが一致していること、本番の状態と整合していることを確認する。ただし、v2の初回リリース前はmainを未リリースの基準点として扱い、現行稼働中のv1の成果物・設定・データの復旧手順を確認する。次期開発を継続する場合はdevelopから `release/v2.1.0` を作成して対象を固定する。リリース対象に未反映のhotfixがあれば取り込み、再検証する。
 
 ### 3.2. バージョン更新と検証
 
@@ -81,11 +84,18 @@ git tag --list
 
 ```fish
 npm version 2.1.0 --no-git-tag-version
-git add package.json package-lock.json
-git commit -m 'chore(release): バージョンを2.1.0に更新'
+
+git diff --check
+git diff -- package.json package-lock.json
+
 npm ci
 npm run check
-npm run build
+npm run build:test
+
+git add package.json package-lock.json
+git diff --cached --check
+git diff --cached
+git commit -m 'chore(release): バージョンを2.1.0に更新'
 ```
 
 開発環境で動作確認し、初回リリース前はv1とv2の機能同等性を検証する。v1では既存環境に合うコマンドに置き換える。バージョン変更前後の依存関係・差分も確認。
@@ -95,16 +105,23 @@ npm run build
 ```fish
 git switch main
 git merge --no-ff develop -m 'chore(release): v2.1.0をリリース'
+
 npm ci
 npm run check
-npm run build
+npm run build:production
+
 git status -sb
 git rev-parse HEAD
+
 node --version
 npm --version
 ```
 
-releaseブランチ利用時はマージ元をそのブランチに置き換える。コンフリクト解消を伴う場合は統合後の状態を改めて検証する。クリーンな成果物出力先に、本番用設定でビルドする。実際に反映するJS/CSSを保存し、コミットハッシュ、バージョン、対象アプリとの対応を記録する。開発環境向け設定や機密情報を混入させない。必要に応じてZIP、manifest、SHA-256を作成する。
+releaseブランチ利用時はマージ元をそのブランチに置き換える。コンフリクト解消を伴う場合は統合後の状態を改めて検証する。
+プロジェクトが定義する本番用ビルドコマンドを使用し、クリーンな成果物出力先に本番用設定でビルドする。
+kintone-v2では `npm run build` はテスト環境向けビルドであるため、本番用成果物の生成には `npm run build:production` を使用する。
+実際に本番へ反映するJS/CSSを保存し、コミットハッシュ、バージョン、対象アプリとの対応を記録する。開発・テスト環境向け設定や機密情報を混入させない。
+本番へ反映する成果物とGitHub Releasesに保存する成果物は同一とする。必要に応じてZIP、manifest、SHA-256を作成する。
 
 ### 3.4. 本番反映と公開
 
@@ -147,7 +164,9 @@ git switch main
 git merge --no-ff hotfix/approval-error -m 'chore(release): v2.1.1をリリース'
 ```
 
-定期リリースと同様に最終ビルド、本番反映、動作確認、タグ作成・Push、GitHub Releases登録を実施。mainをdevelopに同期する。別のreleaseブランチが進行中の場合はそこにも必要な修正を反映して検証する。バージョン情報が競合した場合は次のリリース予定番号と実際の稼働版を確認して解決する。全同期後にhotfixを削除する。
+定期リリースと同様に、統合後のmainを基準として依存関係の再インストール、品質チェック、本番環境向けビルドを実施する。その後、本番反映、動作確認、タグ作成・Push、GitHub Releases登録を実施する。
+
+mainをdevelopに同期する。別のreleaseブランチが進行中の場合はそこにも必要な修正を反映して検証する。バージョン情報が競合した場合は次のリリース予定番号と実際の稼働版を確認して解決する。全同期後にhotfixを削除する。
 
 ## 5. 障害復旧
 
@@ -163,12 +182,17 @@ v1からv2への初回切替では、直前のv1本番成果物および設定�
 ## リリース概要
 
 ## 変更内容
+
 ### Added（機能追加）
+
 ### Changed（変更・改善）
+
 ### Fixed（不具合修正）
+
 ### Breaking Changes（非互換変更）
 
 ## 本番反映情報
+
 - 本番反映日時：
 - 対象アプリ：
 - 動作確認結果：
@@ -176,6 +200,7 @@ v1からv2への初回切替では、直前のv1本番成果物および設定�
 - データ移行：
 
 ## 成果物
+
 - ビルド成果物：
 - コミットハッシュ：
 - Node.jsバージョン：
@@ -188,20 +213,20 @@ v1からv2への初回切替では、直前のv1本番成果物および設定�
 
 ## 7. コマンドリファレンス
 
-| 操作 | コマンド |
-| --- | --- |
-| 状態確認 | `git status -sb` |
-| 未ステージ差分 | `git diff` |
-| ステージ済み差分 | `git diff --cached` |
-| 差分の空白エラー確認 | `git diff --cached --check` |
-| 部分ステージ | `git add -p` |
-| 履歴グラフ | `git log --graph --oneline --decorate --all` |
-| リリース第一親履歴 | `git log --first-parent --oneline main` |
-| リリース間の変更 | `git diff v2.0.0 v2.1.0` |
-| リリース間のコミット | `git log --oneline v2.0.0..v2.1.0` |
-| 過去版の確認 | `git switch --detach v2.0.0` |
-| タグ一覧 | `git tag --list` |
-| 公開済み変更の取消 | `git revert <commit>` |
-| 通常のブランチ削除 | `git branch -d <branch>` |
+| 操作                 | コマンド                                     |
+| -------------------- | -------------------------------------------- |
+| 状態確認             | `git status -sb`                             |
+| 未ステージ差分       | `git diff`                                   |
+| ステージ済み差分     | `git diff --cached`                          |
+| 差分の空白エラー確認 | `git diff --cached --check`                  |
+| 部分ステージ         | `git add -p`                                 |
+| 履歴グラフ           | `git log --graph --oneline --decorate --all` |
+| リリース第一親履歴   | `git log --first-parent --oneline main`      |
+| リリース間の変更     | `git diff v2.0.0 v2.1.0`                     |
+| リリース間のコミット | `git log --oneline v2.0.0..v2.1.0`           |
+| 過去版の確認         | `git switch --detach v2.0.0`                 |
+| タグ一覧             | `git tag --list`                             |
+| 公開済み変更の取消   | `git revert <commit>`                        |
+| 通常のブランチ削除   | `git branch -d <branch>`                     |
 
 履歴の書き換え、強制削除、Reset等は対象と影響を確認して実行する。作業ブランチが未統合でも upstream の関係によって削除可能な場合があるため、統合先への到達可能性を確認する。

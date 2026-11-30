@@ -1,6 +1,7 @@
 # Git運用規約
 
-制定案：2026-11-30
+制定日：2026-11-30
+適用開始日：2026-12-01
 
 ## 1. 目的・適用範囲
 
@@ -8,11 +9,11 @@
 
 ## 2. ブランチ戦略
 
-| 対象 | 方式 | 常設ブランチ | 通常作業 |
-| --- | --- | --- | --- |
-| dotfiles | Main-only | main | mainに直接コミット |
-| kintone-ts-template | Main-only | main | mainに直接コミット |
-| kintone-v1 / v2 | 簡略化Git Flow | main、develop | developに直接コミット、必要時に作業ブランチ |
+| 対象                | 方式           | 常設ブランチ  | 通常作業                                    |
+| ------------------- | -------------- | ------------- | ------------------------------------------- |
+| dotfiles            | Main-only      | main          | mainに直接コミット                          |
+| kintone-ts-template | Main-only      | main          | mainに直接コミット                          |
+| kintone-v1 / v2     | 簡略化Git Flow | main、develop | developに直接コミット、必要時に作業ブランチ |
 
 大規模変更、試験導入、並行開発では一時ブランチを利用する。業務システムのmainは本番リリース専用とし、通常開発の直接コミットは禁止する。リリース成功時にmainを公開する。障害復旧中は本番稼働版とmainが一時的に異なることを許容し、記録して整合させる。v2初回リリース前のmainは未リリースの基準点であり、本番稼働版ではない。
 
@@ -20,16 +21,16 @@
 
 `<type>/<description>`。英語、小文字、ケバブケース。担当者名・日付・課題番号は原則不要。releaseのみ `release/vMAJOR.MINOR.PATCH`。
 
-| Type | 用途 | 例 |
-| --- | --- | --- |
-| feature | 機能追加・拡張 | feature/store-registration |
-| fix | 通常修正 | fix/validation-error |
-| hotfix | 本番緊急修正 | hotfix/approval-error |
-| refactor | 内部構造改善 | refactor/api-client |
-| chore | 保守・環境整備 | chore/update-dependencies |
-| docs | 文書 | docs/development-guide |
-| spike | 技術調査・試験 | spike/lazyvim-migration |
-| release | リリース準備 | release/v2.1.0 |
+| Type     | 用途           | 例                         |
+| -------- | -------------- | -------------------------- |
+| feature  | 機能追加・拡張 | feature/store-registration |
+| fix      | 通常修正       | fix/validation-error       |
+| hotfix   | 本番緊急修正   | hotfix/approval-error      |
+| refactor | 内部構造改善   | refactor/api-client        |
+| chore    | 保守・環境整備 | chore/update-dependencies  |
+| docs     | 文書           | docs/development-guide     |
+| spike    | 技術調査・試験 | spike/lazyvim-migration    |
+| release  | リリース準備   | release/v2.1.0             |
 
 Main-onlyの作業ブランチはmainから分岐しmainへ統合。業務システムの通常作業はdevelopから分岐しdevelopへ統合。hotfixはmainから、releaseはdevelopから分岐しmainへ統合後、mainをdevelopへ同期する。spikeは採用時のみ統合する。作業ブランチは統合・検証完了後に削除する。
 
@@ -60,12 +61,12 @@ Scopeの記述例：`feat(store): 店舗登録機能を追加`。非互換変更
 
 ## 6. マージ・履歴管理
 
-| 統合方向 | 基本方式 |
-| --- | --- |
-| 作業 → main（Main-only） | Fast-forward (`--ff-only`) |
-| 作業 → develop | Fast-forward (`--ff-only`) |
-| develop / hotfix / release → main | Merge Commit (`--no-ff`) |
-| main → develop | Fast-forward、不可ならMerge Commit |
+| 統合方向                          | 基本方式                           |
+| --------------------------------- | ---------------------------------- |
+| 作業 → main（Main-only）          | Fast-forward (`--ff-only`)         |
+| 作業 → develop                    | Fast-forward (`--ff-only`)         |
+| develop / hotfix / release → main | Merge Commit (`--no-ff`)           |
+| main → develop                    | Fast-forward、不可ならMerge Commit |
 
 分岐した場合は自分専用の作業ブランチをRebaseしてから再検証する。共有作業ブランチや分岐履歴を残す大規模変更にはMerge Commitを利用できる。Squashは試行錯誤の整理に限定し、常設ブランチ間では使用しない。Pull Requestは任意（共同開発・大規模変更では推奨）。
 
@@ -75,10 +76,10 @@ Scopeの記述例：`feat(store): 店舗登録機能を追加`。非互換変更
 
 ## 7. リリース管理
 
-| 対象 | 方針 |
-| --- | --- |
-| dotfiles / テンプレート | コミット履歴。タグは任意。SemVer原則不要 |
-| 業務システム | SemVer、Annotated Tag、GitHub Releases、成果物保存、本番反映記録 |
+| 対象                    | 方針                                                             |
+| ----------------------- | ---------------------------------------------------------------- |
+| dotfiles / テンプレート | コミット履歴。タグは任意。SemVer原則不要                         |
+| 業務システム            | SemVer、Annotated Tag、GitHub Releases、成果物保存、本番反映記録 |
 
 業務システムでは機能、データ形式、アプリ間・外部連携、業務プロセスを互換性の判断対象とする。初回基準以降、非互換変更はMAJOR、互換性ある機能追加はMINOR、互換性ある不具合修正・本番反映を伴う内部改善・依存更新はPATCH。複数変更は最大の影響を採用。docs/style/test/ci等の非本番変更のみなら原則リリースしない。実際に新規本番リリースする場合は未使用の番号を割り当てる。コミットTypeは判断材料であり最終判断は手動。
 
@@ -92,14 +93,22 @@ v1は現行稼働システム（JavaScript）。v2はTypeScript、esbuild、kint
 
 ## 8. 品質管理・自動化
 
-v2・テンプレートはTypeScript/vtsls、ESLint、Prettier、esbuild、mise/npm、Neovimの編集中診断・保存時整形を継続。コミット・Push前は変更に応じて確認。作業ブランチ統合前には `npm run check` と `npm run build` を必須とし、本番前は `npm ci` も実施。開発環境と本番環境の動作確認を実施する。v2初回はv1との機能同等性テストを必須とする。dotfilesは対象ツールの起動・動作・バージョン等を確認する。v1には既存環境に適したチェックを適用する。
+v2・テンプレートはTypeScript/vtsls、ESLint、Prettier、esbuild、mise/npm、Neovimの編集中診断・保存時整形を継続する。
 
-| 状態 | 対象 |
-| --- | --- |
-| 採用・継続 | Git CLI、lazygit、gitsigns、既存npmスクリプト、npm version、Git Tag、GitHub Releases |
-| 任意 | Gitのコミットテンプレート |
-| 保留 | GitHub Actions（優先候補）、commitlint、Git Hooks/Husky、Vitest、git-cliff、gh、リリース用スクリプト |
-| 現時点で不採用 | Commitizen、lint-staged、semantic-release、release-please、自動本番デプロイ |
+コミット・Push前は変更内容に応じて必要な確認を実施する。作業ブランチの統合前には `npm run check` とプロジェクトが定義する開発・テスト環境向けビルドを必須とする。
+
+本番リリース前は `npm ci`、`npm run check` およびプロジェクトが定義する本番環境向けビルドを実施する。ビルドコマンド・成果物の出力先は各プロジェクトの開発手順に従う。開発・テスト環境向けの成果物を本番環境へ反映しない。
+
+開発環境と本番環境で必要な動作確認を実施する。v2の初回リリースではv1との機能同等性テストを必須とする。
+
+dotfilesは対象ツールの起動・動作・バージョン等を確認する。v1には既存環境に適したチェックを適用する。
+
+| 状態           | 対象                                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------- |
+| 採用・継続     | Git CLI、lazygit、gitsigns、既存npmスクリプト、npm version、Git Tag、GitHub Releases                 |
+| 任意           | Gitのコミットテンプレート                                                                            |
+| 保留           | GitHub Actions（優先候補）、commitlint、Git Hooks/Husky、Vitest、git-cliff、gh、リリース用スクリプト |
+| 現時点で不採用 | Commitizen、lint-staged、semantic-release、release-please、自動本番デプロイ                          |
 
 規約違反・チェック漏れ・環境依存・デグレード・共同開発・リリース負荷が生じた際に再検討する。詳細は [運用手順](git-operations.md)。
 
