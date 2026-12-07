@@ -19,6 +19,14 @@ local keys = {
 	{ key = "0", mods = "SUPER", action = action.ResetFontSize }, -- フォントサイズリセット
 	{ key = "N", mods = "SHIFT|CTRL", action = action.SpawnWindow }, -- 新規ウィンドウ作成
 
+	-- scroll操作(vimライク)
+	{ key = "u", mods = "SUPER", action = action.ScrollByPage(-0.5) },
+	{ key = "d", mods = "SUPER", action = action.ScrollByPage(0.5) },
+	{ key = "b", mods = "SUPER", action = action.ScrollByPage(-1) },
+	{ key = "f", mods = "SUPER", action = action.ScrollByPage(1) },
+	{ key = "k", mods = "SUPER", action = action.ScrollByLine(-1) },
+	{ key = "j", mods = "SUPER", action = action.ScrollByLine(1) },
+
 	-- leaderキーを使うキー
 	{ key = "c", mods = "LEADER", action = action.SpawnTab("CurrentPaneDomain") }, -- 新しいTabを開く
 	{ key = "n", mods = "LEADER", action = action.ActivateTabRelative(1) }, -- 次のタブへ（相対的移動）
