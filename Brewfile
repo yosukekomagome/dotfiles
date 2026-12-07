@@ -53,6 +53,7 @@ brew "laishulu/homebrew/macism"
 # Applications
 # ------------------------------------------
 cask "wezterm@nightly"
+cask "claude-code@latest"
 
 # ------------------------------------------
 # Fonts
