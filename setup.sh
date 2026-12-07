@@ -32,16 +32,43 @@ brew bundle install --file="$HOME/dotfiles/Brewfile" --no-upgrade
 # 3. dotfilesのシンボリックリンク作成
 # ==========================================
 
-# 既存の設定ファイルがある場合は中断
-for name in .config .zprofile .zshrc; do
+# シンボリックリンク作成対象
+link_targets=(
+  .config
+  .zprofile
+  .zshrc
+  .claude/settings.json
+)
+
+# ~/.claudeは実ディレクトリとして管理する
+if [[ -L "$HOME/.claude" ]]; then
+  echo "Error: $HOME/.claude がシンボリックリンクです"
+  exit 1
+fi
+
+if [[ -e "$HOME/.claude" && ! -d "$HOME/.claude" ]]; then
+  echo "Error: $HOME/.claude がディレクトリではありません"
+  exit 1
+fi
+
+# リンク元の存在確認・既存の設定ファイルとの衝突確認
+for name in "${link_targets[@]}"; do
+  if [[ ! -e "$HOME/dotfiles/$name" ]]; then
+    echo "Error: $HOME/dotfiles/$name が存在しません"
+    exit 1
+  fi
+
   if [[ -e "$HOME/$name" || -L "$HOME/$name" ]]; then
     echo "Error: $HOME/$name がすでに存在します"
     exit 1
   fi
 done
 
+# Claude Codeの設定ディレクトリ作成
+mkdir -p "$HOME/.claude"
+
 # シンボリックリンク作成
-for name in .config .zprofile .zshrc; do
+for name in "${link_targets[@]}"; do
   ln -s "$HOME/dotfiles/$name" "$HOME/$name"
 done
 
