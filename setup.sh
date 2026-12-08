@@ -38,6 +38,7 @@ link_targets=(
   .zprofile
   .zshrc
   .claude/settings.json
+  .claude/CLAUDE.md
 )
 
 # ~/.claudeは実ディレクトリとして管理する
