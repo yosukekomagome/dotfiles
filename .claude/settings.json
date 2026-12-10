@@ -5,7 +5,16 @@
     "DISABLE_ERROR_REPORTING": "1"
   },
   "permissions": {
-    "allow": ["Bash(git status *)", "Bash(git diff *)", "Bash(git log *)"],
+    "allow": [
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Read(~/dotfiles/docs/git-policy.md)",
+      "Read(~/dotfiles/docs/git-operations.md)",
+      "Read(~/dotfiles/docs/commit-reference.md)",
+      "Read(~/develop/kintone-ts-template/docs/structure.md)",
+      "Read(~/develop/kintone-ts-template/docs/development.md)"
+    ],
     "deny": [
       "Bash(git add *)",
       "Bash(git commit *)",
