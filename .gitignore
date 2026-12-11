@@ -1,5 +1,5 @@
 .DS_Store
-fish_variables
+fish_variables*
 node_modules
 fishd.tmp.*
 
