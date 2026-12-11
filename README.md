@@ -8,6 +8,8 @@ Apple Silicon 搭載 Mac における開発環境の構成と、新しい Mac �
 
 構築後の定期アップデート・障害対応については、[開発環境メンテナンス手順書](docs/maintenance.md) を参照する。
 
+Claude Code の導入・設定・運用については、[Claude Codeの導入・設定・運用](docs/claude-code.md) を参照する。
+
 **基本方針**
 
 - **設定ファイルの一元管理**：各ツールの設定を dotfiles で Git 管理する。
@@ -30,6 +32,7 @@ Apple Silicon 搭載 Mac における開発環境の構成と、新しい Mac �
 | シェル                  | zsh / fish                 | macOS 標準 / Homebrew |
 | シェルプロンプト        | Tide                       | Fisher                |
 | エディタ                | Neovim + LazyVim           | mise / lazy.nvim      |
+| AI 開発支援             | Claude Code                | Homebrew Cask         |
 | ファイルマネージャ      | Yazi                       | Homebrew              |
 | Yazi プラグイン・Flavor | Ya                         | `package.toml`        |
 | 言語ランタイム          | Node.js                    | mise                  |
@@ -91,7 +94,11 @@ WezTerm
 ├── Brewfile
 ├── README.md
 ├── setup.sh
+├── .claude/
+│   ├── settings.json
+│   └── CLAUDE.md
 ├── docs/
+│   ├── claude-code.md
 │   ├── commit-reference.md
 │   ├── git-operations.md
 │   ├── git-policy.md
@@ -128,17 +135,21 @@ WezTerm
 ```
 
 ドキュメントは原則として `docs/` に集約し、フラットな構成で管理する。
-リポジトリ全体の概要はルートの `README.md` に記載し、`.config/` は各ツールの設定ファイルを配置する領域とする。
+リポジトリ全体の概要はルートの `README.md` に記載し、`.config/` は各ツールの設定ファイルを配置する領域とする。Claude Code のユーザー共通設定と開発規約は `.claude/` で管理する。
 
 ### シンボリックリンク
 
-ホームディレクトリには、以下の3つのシンボリックリンクを作成する。
+ホームディレクトリには、以下の5つのシンボリックリンクを作成する。
 
 ```text
-~/.config   -> ~/dotfiles/.config
-~/.zprofile -> ~/dotfiles/.zprofile
-~/.zshrc    -> ~/dotfiles/.zshrc
+~/.config               -> ~/dotfiles/.config
+~/.zprofile             -> ~/dotfiles/.zprofile
+~/.zshrc                -> ~/dotfiles/.zshrc
+~/.claude/settings.json -> ~/dotfiles/.claude/settings.json
+~/.claude/CLAUDE.md     -> ~/dotfiles/.claude/CLAUDE.md
 ```
+
+`~/.claude/` 自体は実ディレクトリとし、上記2ファイルのみをリンクする。履歴・認証情報・Auto Memory などの実行時データは Git 管理しない。
 
 これにより、各ツールの設定は dotfiles 内のファイルを直接参照する。
 
@@ -155,7 +166,8 @@ WezTerm
 - Git が利用できること
 - `~/dotfiles` にリポジトリをクローンすること
 - Homebrew は未インストールを想定
-- `~/.config`、`~/.zprofile`、`~/.zshrc` は未作成を想定
+- 第3章に示した5つのリンク作成先は未作成を想定
+- `~/.claude/` は未作成、または既存の実ディレクトリを想定
 
 Git が利用できない場合は、必要に応じて Xcode Command Line Tools を導入する。
 
@@ -201,7 +213,7 @@ Brewfile に定義されたアプリ・CLI ツールを導入する。
 
 **シンボリックリンク**
 
-既存の `~/.config`、`~/.zprofile`、`~/.zshrc` が存在する場合は、上書きせずに中断する。
+リンク元が存在しない場合、リンク作成先に既存ファイルやリンク（リンク切れを含む）がある場合、または `~/.claude/` がシンボリックリンクや通常ファイルの場合は、リンクを作成せずに中断する。`~/.claude/` が未作成の場合は実ディレクトリを作成し、既存の実ディレクトリ内のデータは維持する。
 
 **mise**
 
@@ -322,9 +334,10 @@ brew bundle check --no-upgrade --file="$HOME/dotfiles/Brewfile"
 
 ```zsh
 ls -ld ~/.config ~/.zprofile ~/.zshrc
+ls -ld ~/.claude ~/.claude/settings.json ~/.claude/CLAUDE.md
 ```
 
-3つとも `~/dotfiles` 内を参照していることを確認する。
+5つのリンクが `~/dotfiles` 内の対応するファイル・ディレクトリを参照し、`~/.claude/` 自体は実ディレクトリであることを確認する。
 
 ### 6.3 mise・Neovim・Node.js
 
@@ -373,6 +386,14 @@ nvim
 - `:checkhealth`：Neovim 環境の診断
 
 TypeScript・JavaScript・Lua・Markdown などのファイルを開き、LSP や Tree-sitter の動作を確認する。
+
+### 6.6 Claude Code
+
+```zsh
+claude --version
+```
+
+作業対象のディレクトリで `claude` を起動し、初回はアカウントにログインする。設定・開発規約の読み込み、権限および Sandbox の状態を確認する。詳細は [Claude Codeの導入・設定・運用](docs/claude-code.md) を参照する。
 
 ---
 
@@ -430,4 +451,4 @@ zsh ~/dotfiles/setup.sh
 
 セットアップ後、新しいターミナルを起動し、必要なツールとプラグインの動作を確認する。
 
-Tide の外観設定など、個人環境に依存する項目は必要に応じて手動で調整する。
+Claude Code の初回ログインは手動で行う。Tide の外観設定など、個人環境に依存する項目は必要に応じて手動で調整する。

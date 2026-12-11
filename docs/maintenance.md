@@ -17,7 +17,7 @@
 | 6    | Yazi                 | `ya pkg upgrade`                                                                                                                          |
 | 7    | 最終確認             | `git status -sb`、`git push`                                                                                                              |
 
-早見表は更新順序を確認するためのものであり、動作確認を省略して連続実行するためのものではない。
+早見表は更新順序を確認するためのものであり、動作確認を省略して連続実行するためのものではない。Claude Codeを含むCaskの更新可否は3.2に従って事前に判断し、更新保留中のCaskがある場合は一括更新を行わない。
 
 ## 1. 概要
 
@@ -29,7 +29,7 @@ macOS上の共通開発環境を継続的に更新し、正常動作を維持す
 
 | 管理ツール | 更新対象                                                          |
 | ---------- | ----------------------------------------------------------------- |
-| Homebrew   | Formula・Cask、mise、fish、Tree-sitter CLI、WezTerm、Yazi・Yaなど |
+| Homebrew   | Formula・Cask、mise、fish、Tree-sitter CLI、WezTerm、Claude Code、Yazi・Yaなど |
 | mise       | グローバルのNeovim・Node.js（付属npmを含む）                      |
 | lazy.nvim  | LazyVim・関連プラグイン、Tree-sitterパーサーのビルド処理          |
 | Mason      | Registry、LSPサーバー、Formatterなど                              |
@@ -98,6 +98,7 @@ git status -sb
 
 - [ ] 作業ツリーがクリーンである。
 - [ ] Multiplexer内を含むすべての作業を保存・終了し、Neovim・YaziおよびWezTerm GUIを終了した。
+- [ ] Claude Codeの作業セッションを終了した。
 - [ ] 業務上重要な作業の途中ではない。
 - [ ] 更新後の動作確認を行う時間が確保できる。
 
@@ -117,6 +118,8 @@ brew outdated --formula
 
 iTerm2またはmacOS標準のターミナルで実行する。WezTerm Nightlyのような `latest` 指定のCaskも更新対象に含める。Caskによっては自動更新型など、通常の更新対象外になるものがある。
 
+Claude Code（`claude-code@latest`）もCaskで管理する。更新前に[公式リリース情報](https://github.com/anthropics/claude-code/releases)を確認し、権限・Sandbox・設定の互換性に影響する変更を確認する。更新するかどうかは人間が判断する。
+
 WezTerm GUIを終了してもローカルMultiplexerサーバーが残る場合がある。旧サーバーと更新後のGUIの通信プロトコルの不一致を防ぐため、現在のユーザーのサーバーを終了する。
 
 ```fish
@@ -126,9 +129,19 @@ ps -axo pid,ppid,etime,command | grep '[w]ezterm'
 
 終了対象が存在しない場合、`pkill` は終了ステータス1を返すことがある。残存確認で何も表示されないことを確認する（`grep` の終了ステータス1は正常）。プロセスが残る場合や終了処理で異常が発生した場合は原因を確認し、Caskの更新へ進まない。
 
+更新を保留するCaskがない場合は、従来どおり一括更新する。
+
 ```fish
 brew upgrade --cask --greedy-latest
 ```
+
+Claude Codeなどの更新を保留する場合は、この一括更新を実行しない。`brew outdated --cask --greedy-latest` の結果を確認し、更新するCaskだけを明示して実行する。例えばWezTerm Nightlyのみを更新する場合は次のとおり。
+
+```fish
+brew upgrade --cask --greedy-latest wezterm@nightly
+```
+
+その他のCaskも必要に応じて個別に指定する。Claude Codeの更新を保留している間は `claude-code@latest` を指定しない。
 
 更新処理の完了後、WezTermを起動する。
 
@@ -170,6 +183,7 @@ fish --version
 tree-sitter --version
 yazi --version
 wezterm --version
+claude --version
 ```
 
 - [ ] 更新処理にエラーがない。
@@ -177,7 +191,20 @@ wezterm --version
 - [ ] `brew doctor` の警告を確認した（実害のない警告は許容する）。
 - [ ] WezTermなど主要ツールが正常に起動する。
 
+Claude Codeの更新を保留した場合は、バージョンが意図せず変わっていないことを確認する。保留中のCaskが更新候補に残ることは異常としない。
+
 Formulaの更新後、新しいWezTermタブでfishセッションを開き、`cd ~/dotfiles` で作業を継続する。通常はBrewfileの変更・コミットは不要。
+
+#### Claude Codeの更新後の動作確認
+
+Claude Codeを更新した場合は、検証用リポジトリ `~/develop/workspace/claude-code-sandbox` で起動し、次の項目を確認する。
+
+- [ ] `claude --version` と正常起動・ログイン状態（`/status`）。
+- [ ] ユーザー設定、共通開発規約（`/memory`）、Permission Rules（`/permissions`）、Sandbox（`/sandbox`）の状態。
+- [ ] 変更内容に応じた代表的な読み取り・編集承認・Git更新拒否・ダミー機密ファイルの保護。
+- [ ] 保留していたSandbox内HTTPSの問題を再確認する。
+
+必要に応じて検証用リポジトリの既存テストを利用する。全項目の網羅的な回帰テストを毎回実施する必要はなく、更新内容とリスクに応じて確認範囲を判断する。未解決の問題は成功と扱わず、制限を緩和して回避しない。詳細は [Claude Codeの導入・設定・運用](claude-code.md) を参照する。設定・規約に実際の変更がある場合のみ差分を確認し、Gitに反映する。
 
 ### 3.3 mise・Neovim・Node.js
 
@@ -422,11 +449,14 @@ pushが正常終了し、作業ツリーがクリーンで、追跡ブランチ�
 | ---------------- | ----------------------------------------------------- |
 | Homebrew Formula | `brew upgrade --formula fish`                         |
 | WezTerm Nightly  | `brew upgrade --cask --greedy-latest wezterm@nightly` |
+| Claude Code      | `brew upgrade --cask --greedy-latest claude-code@latest` |
 | Neovim           | `mise upgrade --global --bump neovim`                 |
 | Node.js          | `mise upgrade --global --bump node`                   |
 | Neovimプラグイン | `:Lazy update md-render.nvim`                         |
 | Masonパッケージ  | `:Mason` で対象を選択して `c`、`u`                    |
 | Fisher本体       | `fisher update jorgebucaran/fisher`                   |
+
+Claude Codeの個別更新は、更新保留を解除した場合に限り実施する。事前にセッションを終了し、公式リリース情報の確認と更新後の動作確認は3.2に従う。
 
 ### 4.2 不要なパッケージ・ファイルの整理
 
@@ -484,6 +514,10 @@ Nightly固有の機能を利用するため、Nightly版を採用している。
 
 復旧が困難な場合は、一時的にiTerm2などの代替ターミナルを利用する。
 
+#### Claude Code
+
+Caskで管理する本体の旧バージョンへの復元は保証されない。Git管理する設定・開発規約は履歴から復元できるが、本体との互換性や端末ローカルのデータの復元は別途考慮する。障害時は利用を中断し、既存のセキュリティ設定を緩和せず個別に対応する。
+
 ### 5.2 mise
 
 Git管理されたバージョン指定を基に、Neovim・Node.jsを旧バージョンへ復元できる。ただし、自動クリーンアップによって削除済みの場合は、配布元からの再取得が必要となる。
@@ -521,6 +555,7 @@ Git管理された `package.toml` のリビジョン情報を利用して、プ�
 - [macOS 開発環境 構築・管理ガイド](../README.md)
 - [LazyVimプラグイン管理手順](lazyvim-plugin-management.md)
 - [Yaziセットアップ手順](yazi-setup.md)
+- [Claude Codeの導入・設定・運用](claude-code.md)
 - [Git運用規約](git-policy.md)
 - [Git運用手順書](git-operations.md)
 - [コミットメッセージリファレンス](commit-reference.md)
