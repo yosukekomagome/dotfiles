@@ -39,6 +39,7 @@ link_targets=(
   .zshrc
   .claude/settings.json
   .claude/CLAUDE.md
+  .claude/keybindings.json
 )
 
 # ~/.claudeは実ディレクトリとして管理する

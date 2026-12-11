@@ -99,5 +99,9 @@
     }
   },
   "theme": "auto",
-  "autoCompactEnabled": true
+  "autoCompactEnabled": true,
+  "editorMode": "vim",
+  "vimInsertModeRemaps": {
+    "jj": "<Esc>"
+  }
 }
