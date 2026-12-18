@@ -27,6 +27,7 @@ export default {
   },
 
   prompt: {
+    skipQuestions: ["body"],
     markBreakingChangeMode: true,
     allowBreakingChanges: [],
     issuePrefixes: [

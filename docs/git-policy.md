@@ -57,7 +57,7 @@ Scopeの記述例：`feat(store): 店舗登録機能を追加`。非互換変更
 
 ### 4.2 入力・検証
 
-通常のコミットメッセージはczgによる対話入力を基本とする。定型操作などでは `git commit -m`、Gitのエディタやlazygit等による入力も許容する。いずれも共通の `commit-msg` Hookでcommitlintによる検証を行う。
+通常のコミットメッセージはczgによる対話入力とNeovimによる編集を基本とする。czgでHeaderおよび必要に応じてFooterを生成し、Neovimで必要に応じてBodyの記述とメッセージ全体の編集を行う。定型操作などでは `git commit -m`、Gitのエディタやlazygit等による入力も許容する。いずれも共通の `commit-msg` Hookでcommitlintによる検証を行う。
 
 commitlintは標準ルールのみを使用する。エラー時はコミットを拒否し、Headerの80文字超過は警告とする。単一Scope、空括弧の禁止、空行の数、箇条書き・文体など、機械的に強制しない事項は運用規約として守る。Git自動生成メッセージ等についてはcommitlintの標準の除外設定を維持する。通常運用では `--no-verify` による検証の回避は行わない。
 

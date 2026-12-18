@@ -311,13 +311,40 @@ rm -f "$message_file"
 
 終了ステータス0であることを確認する。
 
-czgを更新した場合は、必要に応じて対話入力も確認する。
+czgを更新した場合は、対話入力とNeovimとの連携を確認する。Node.js・Neovimや関連設定の変更時も、影響範囲に応じて確認する。
+
+対話入力だけを確認する場合は、dotfilesのルートで次のコマンドを実行する。
 
 ```fish
+cd ~/dotfiles
 czg --allow-empty --dry-run
 ```
 
-Scope候補の表示やコミットメッセージの生成結果を確認する。最終確認画面で中止し、検証用のコミットは作成しない。
+Scope候補の表示、Longer descriptionの質問の省略、コミットメッセージの生成結果を確認する。最終確認画面で中止し、検証用のコミットは作成しない。
+
+`--dry-run` ではNeovimの自動起動や編集後の検証を確認できない。コミットの確定・中止を含む一連の動作を確認する場合は、一時的なGitリポジトリを使用する。
+
+```fish
+set -g czg_test_dir (mktemp -d)
+git init -q -b main "$czg_test_dir"
+cp ~/dotfiles/commitlint.config.mjs ~/dotfiles/commit-scopes.json "$czg_test_dir/"
+cd "$czg_test_dir"
+git rev-parse --show-toplevel
+git status -sb
+```
+
+一時的なGitリポジトリに移動していることを確認してから、`czg --allow-empty` を実行する。Typeに `chore`、Scopeに `commitlint` を選択し、正常なメッセージの作成・編集・確定を確認する。必要に応じて異常系も確認する。
+
+- [ ] Longer descriptionの質問が省略される。
+- [ ] 最終確認で `y` を選択するとNeovimが起動する。
+- [ ] Header・Footerが正しく引き継がれる。
+- [ ] Bodyの入力・編集が正常に行える。
+- [ ] `:wq` で正常なコミットが成立し、編集内容を `git log -1 --format=%B` で確認できる。
+- [ ] Neovim上でHeaderの末尾に句点（`。`）を追加した場合、commitlintの検証でコミットが拒否される。
+- [ ] `:cq` でコミットを中止できる。
+- [ ] 規約違反や中止の場合、HEADが変化しない。
+
+全項目の詳細な回帰テストを毎回実施する必要はなく、更新内容と影響範囲に応じて確認する。検証終了後はdotfilesへ戻り、作成した一時ディレクトリのパスを確認して削除し、`czg_test_dir` を解除する。
 
 #### Gitコミット
 
@@ -664,7 +691,7 @@ npm test
 
 ただし、Node.jsと依存パッケージのバージョン互換性や配布元からの再取得可否は別途考慮する。
 
-復旧後はcommitlint・czgの起動と共通Git Hookの動作を確認する。検証エラーを回避する目的で検証ルールやGit Hooksを安易に無効化しない。
+復旧後はcommitlint・czgの起動、Neovimとの連携および共通Git Hookの動作を3.4に従って確認する。検証エラーを回避する目的で検証ルールやGit Hooksを安易に無効化しない。
 
 ## 6. 関連ドキュメント
 
