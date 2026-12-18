@@ -12,11 +12,68 @@ git diff
 git add -p
 git diff --cached --check
 git diff --cached
-git commit -m 'fix(store): 入力チェックを修正'
+czg
 git push
 ```
 
-新規ファイルは必要に応じて `git add <path>` で追加する。機密情報や不要な生成物がないことを確認する。Neovim/gitsigns/lazygitも利用可。
+新規ファイルは必要に応じて `git add <path>` で追加する。機密情報や不要な生成物がないことを確認する。Neovim/gitsigns/lazygitも利用可。通常のコミットはczgを基本とするが、定型メッセージを指定する `git commit -m` やリリース時の `git merge -m` も引き続き利用できる。
+
+### czgによるコミットメッセージ入力
+
+対象リポジトリのルートで差分をステージング・確認した後、`czg` を実行する。dotfilesのfish関数 `czg` が、共通環境のNode.jsとczgをAI機能なしで起動する。リポジトリの作業ディレクトリは変更しない。
+
+| 入力項目 | 操作 |
+| -------- | ---- |
+| Type | 変更内容に応じて選択する |
+| Scope | 登録済み候補から1つ選択する。省略する場合は `empty` を選択する |
+| Short description | HeaderのDescriptionを日本語で簡潔に記述する |
+| Longer description | 必要に応じてBodyを記述する。`\|` で改行し、`\|\|` で空行を入れる |
+| Breaking Change | 非互換変更の場合は `!` の付与を選択し、変更内容・影響を記述する |
+| Issues | `Refs:`（参照）、`Closes:`（解決・終了）、または `skip` を選択する |
+| 最終確認 | 生成されたメッセージを確認し、内容が正しければコミットする |
+
+書式・文体は [コミットメッセージリファレンス](commit-reference.md) に従う。Git Hookの検証がエラーとなった場合はコミットは成立しない。エラーの内容を確認し、必要なScope定義やメッセージを修正してからやり直す。検証を回避する目的でHookを無効化しない。
+
+対話入力だけを確認する場合は、次のコマンドを使用する。最終確認画面で中止し、検証用のコミットは作成しない。通常のコミットではこのオプションを使用しない。
+
+```fish
+czg --allow-empty --dry-run
+```
+
+### 共通設定とリポジトリ固有Scope
+
+共通環境は `~/.config/git/commitlint/` に配置し、Hook本体は `~/.config/git/hooks/commit-msg` で管理する（実体はdotfiles）。新規環境での構築は `setup.sh`、依存パッケージの更新・復旧は [開発環境メンテナンス手順書](maintenance.md) に従う。
+
+共通Hookは `core.hooksPath` のグローバル設定で有効化される。現在の設定を確認する場合は以下を実行する。
+
+```fish
+git config --show-origin --show-scope --get core.hooksPath
+```
+
+本環境の参照先は `$HOME/.config/git/hooks` とする。リポジトリ固有の `core.hooksPath` が設定されている場合を除き、他のリポジトリにも適用されるため、既存の独自Hookや規約との競合を確認する。Hookからmiseを起動できる環境が必要であり、GUIなどでPATHが異なる場合は実行環境を確認する。
+
+czgが共通設定を自動探索・継承できるよう、各対象リポジトリのルートに次の `commitlint.config.mjs` を配置する。既存の設定ファイルがある場合は上書きせず、内容を確認する。共通Hookはこのファイルに依存せず共通設定を直接使用する。
+
+```javascript
+import { homedir } from "node:os";
+import { join } from "node:path";
+
+export default {
+  extends: [join(homedir(), ".config/git/commitlint/commitlint.config.mjs")],
+};
+```
+
+リポジトリ固有Scopeが必要な場合のみ、同じ場所に `commit-scopes.json` を配置する。以下は業務システムの定義例であり、実際の機能・構成に応じて定義する。
+
+```json
+{
+  "scopes": ["store", "head-office"]
+}
+```
+
+共通Scopeは重複して記載する必要はない。定義ファイルはJSON形式とし、Scope名は半角英小文字・数字を使用し、複数の語はハイフンで連結する。共通・固有Scopeは重複を除去して昇順に読み込む。固有Scope定義が存在しない場合は共通Scopeのみ利用できる。不正な定義は修正するまで設定読み込みに失敗する。
+
+配置した設定ファイルと固有Scope定義は各リポジトリでGit管理する。Scopeの追加は履歴に残るよう、関連する変更と同時または事前に反映する。各リポジトリへのnpmパッケージの再インストールは不要。
 
 ### dotfilesの定期更新
 
@@ -47,7 +104,7 @@ git rebase develop
 
 ```fish
 npm run check
-npm run build
+npm run build:development
 git switch develop
 git merge --ff-only feature/store-registration
 git push origin develop
@@ -90,7 +147,7 @@ git diff -- package.json package-lock.json
 
 npm ci
 npm run check
-npm run build:test
+npm run build:development
 
 git add package.json package-lock.json
 git diff --cached --check
@@ -119,7 +176,7 @@ npm --version
 
 releaseブランチ利用時はマージ元をそのブランチに置き換える。コンフリクト解消を伴う場合は統合後の状態を改めて検証する。
 プロジェクトが定義する本番用ビルドコマンドを使用し、クリーンな成果物出力先に本番用設定でビルドする。
-kintone-v2では `npm run build` はテスト環境向けビルドであるため、本番用成果物の生成には `npm run build:production` を使用する。
+kintone-v2では `npm run build` は `npm run build:development` の別名であり、開発環境向けビルドを行う。本番用成果物の生成には `npm run build:production` を使用する。
 実際に本番へ反映するJS/CSSを保存し、コミットハッシュ、バージョン、対象アプリとの対応を記録する。開発・テスト環境向け設定や機密情報を混入させない。
 本番へ反映する成果物とGitHub Releasesに保存する成果物は同一とする。必要に応じてZIP、manifest、SHA-256を作成する。
 
@@ -220,6 +277,8 @@ v1からv2への初回切替では、直前のv1本番成果物および設定�
 | ステージ済み差分     | `git diff --cached`                          |
 | 差分の空白エラー確認 | `git diff --cached --check`                  |
 | 部分ステージ         | `git add -p`                                 |
+| コミット             | `czg`                                        |
+| Hook設定確認         | `git config --show-origin --get core.hooksPath` |
 | 履歴グラフ           | `git log --graph --oneline --decorate --all` |
 | リリース第一親履歴   | `git log --first-parent --oneline main`      |
 | リリース間の変更     | `git diff v2.0.0 v2.1.0`                     |

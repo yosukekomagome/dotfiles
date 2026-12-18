@@ -26,6 +26,7 @@ fishd.tmp.*
 # !fish/functions/my_function.fish
 # !fish/conf.d/my_aliases.fish
 !**/fish/functions/ide.fish
+!**/fish/functions/czg.fish
 
 # 3. Fisherのプラグインリスト自体は絶対にGit管理するので例外とする
 !**/fish/fish_plugins

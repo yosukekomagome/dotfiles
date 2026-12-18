@@ -17,8 +17,6 @@ if [[ ! -x /opt/homebrew/bin/brew ]]; then
   /bin/bash -c "$installer"
 fi
 
-
-
 # HomebrewのPATHを有効化
 eval "$(/opt/homebrew/bin/brew shellenv)"
 
@@ -110,3 +108,33 @@ ya pkg install
 # ==========================================
 
 mise exec -- nvim --headless "+Lazy! restore" +qa
+
+# ==========================================
+# 8. commitlint・czgのインストールとGit Hooksの設定
+# ==========================================
+
+commitlint_dir="$HOME/.config/git/commitlint"
+hooks_dir="$HOME/.config/git/hooks"
+
+# 依存パッケージの復元
+mise -C "$HOME/dotfiles" exec -- npm --prefix "$commitlint_dir" ci --ignore-scripts
+
+# Scope読み込み処理のテスト
+mise -C "$HOME/dotfiles" exec -- npm --prefix "$commitlint_dir" test
+
+# Hookの実行権限を確認
+if [[ ! -x "$hooks_dir/commit-msg" ]]; then
+  echo "Error: $hooks_dir/commit-msg を実行できません"
+  exit 1
+fi
+
+# 既存のグローバルHook設定との衝突確認
+if current_hooks_path="$(git config --global --get-all core.hooksPath)"; then
+  if [[ "$current_hooks_path" != "$hooks_dir" ]]; then
+    echo "Error: core.hooksPath が既に別のパスに設定されています"
+    exit 1
+  fi
+fi
+
+# 共通Git Hookの有効化
+git config --global core.hooksPath "$hooks_dir"

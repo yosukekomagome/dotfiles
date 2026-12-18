@@ -16,23 +16,25 @@
 | chore    | 保守・環境整備               | chore(lazyvim): プラグインを更新            |
 | revert   | 過去の変更の取消             | revert(store): 入力チェックの変更を取り消す |
 
-## Scopeの例
+## Scopeの管理と例
 
-| リポジトリ     | Scope候補                                                                                                         |
-| -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| dotfiles       | nvim, lazyvim, gitsigns, snacks, blink, mason, treesitter, wezterm, fish, fisher, brew, mise, lazygit, yazi, deps |
-| テンプレート   | esbuild, typescript, eslint, prettier, deps, config, scripts, types, shared, example-app                          |
-| 業務システム   | store, head-office, shared, api, types, validation, config, deps                                                  |
-| リリース・同期 | release, merge                                                                                                    |
+| 対象 | Scope候補 |
+| ---- | --------- |
+| 共通 | config, deps, merge, release |
+| dotfiles固有 | blink, brew, claude-code, commitlint, fish, fisher, git, gitsigns, lazygit, lazyvim, mason, mise, nvim, snacks, treesitter, wezterm, yazi |
+| テンプレート固有（定義例） | esbuild, typescript, eslint, prettier, scripts, types, shared, example-app |
+| 業務システム固有（定義例） | store, head-office, shared, api, types, validation |
 
-Scopeは固定一覧ではない。ファイル名でなく機能・構成要素を表す。業務アプリは実際のディレクトリ名・識別子を優先。全体変更は省略可。
+使用できるScopeは共通の `common-scopes.json` と、対象リポジトリの `commit-scopes.json` に登録されたScopeに限る。上表は参考であり、実際の登録状況は定義ファイルを確認する。新しいScopeが必要な場合は事前に定義へ追加する。ファイル名でなく機能・構成要素を表し、業務アプリは実際のディレクトリ名・識別子を優先する。
+
+Scopeは1つまでとし、全体変更などで省略する場合は括弧を書かない。例えば、`docs: Git運用規約を更新` は許容するが、`docs(): Git運用規約を更新` や `docs(nvim,wezterm): 設定を更新` は運用規約上使用しない。設定手順は [Git運用手順](git-operations.md) を参照する。
 
 ## 判断に迷う場合
 
 - feat / fix：新機能と既存仕様の不具合修正を区別。
 - refactor / fix：外部動作を変えない改善と不具合修正を区別。
 - style：UI変更ではなく整形。
-- build / chore：esbuild、tsconfig、プロジェクトNode/npm依存はbuild。Homebrew、LazyVim、Masonの保守はchore。
+- build / chore：esbuild、tsconfig、プロジェクトNode/npm依存はbuild。Homebrew、LazyVim、Mason、共通commitlint・czgの保守はchore。
 - hotfixブランチの修正もTypeはfix。ブランチ名とTypeは一致不要。
 - v1の既存機能を同等のTS実装に移行する場合は原則refactor。ライブラリ導入はbuild、型生成はchore。新規業務機能はfeat。
 
@@ -42,12 +44,13 @@ Git運用規約で許容されているGit自動生成のMerge Commit・revert�
 
 ### 書式
 
+- Headerは80文字以内を目安とし、末尾に句点（`。`・`.`）を付けない。
 - Header・Body・FooterおよびBody内の各段落は、1行の空行で区切る。
 - 各行に不要な行頭・行末の空白を含めない。空行には空白文字を含めない。
 - 箇条書きは行頭に半角ハイフンと半角スペース（`- `）を付ける。
 - 箇条書きのインデント、入れ子、その他の箇条書き記号は使用しない。
 - 箇条書きの文末には句点を付けない。
-- 表示幅や文字数に合わせた手動の折り返しは行わない。改行は段落や箇条書きなどの論理的な区切りに限る。
+- 表示幅や文字数に合わせた手動の折り返しは行わない。改行は段落や箇条書きなどの論理的な区切りに限る。ただし、czgによるBody・Breaking Changeの自動折り返し（100文字を目安）は許容する。
 
 ### 構成・文体
 
@@ -57,7 +60,23 @@ Git運用規約で許容されているGit自動生成のMerge Commit・revert�
 - 変更理由・補足などの文章には句点を付ける。
 - 表現の統一よりも、変更内容の正確性と明瞭性を優先する。
 - Bodyは、設計・技術選定・原因・対策などの変更理由や詳細の説明が必要な場合に記載し、軽微な変更では省略できる。
-- 関連Issue・コミットを参照する場合は、`Refs: #123`、`Refs: kintone-v1@<commit-hash>` などの形式で記載する。
+
+### Footer
+
+| 項目 | 記述例 | 用途 |
+| ---- | ------ | ---- |
+| 関連Issueの参照 | `Refs: #123` | 関連する課題を参照する |
+| 関連コミットの参照 | `Refs: kintone-v1@<commit-hash>` | 移行元などの関連コミットを記録する |
+| Issueの終了 | `Closes: #123` | この変更で課題を解決・終了する |
+| 非互換変更 | `BREAKING CHANGE: 旧ビルドコマンドを廃止` | Headerの `!` と併用して変更内容・影響を説明する |
+
+GitHubでは `Closes:` で指定したIssueは、そのコミットが既定ブランチへ取り込まれると自動的に終了する。参照だけの場合は `Refs:` を使用する。関連する課題やコミットがなければFooterを省略できる。非互換変更に該当する場合は、Issue参照の有無にかかわらず `!` と `BREAKING CHANGE:` の両方を記載する。
+
+### 機械的な検証と運用規約
+
+commitlintはType・Scopeの登録状況、Headerの前後空白や末尾の記号、Descriptionの有無と末尾の句点、Body・Footer前の空行、`!` と `BREAKING CHANGE:` の整合性などを標準ルールで検証する。Headerの80文字超過は警告とする。
+
+単一Scopeの使用、空括弧の禁止、空行の正確な数、箇条書きの形式、体言止め、日本語表現などは運用規約で統一する。検証に通ったメッセージであっても、これらの規約を守る。通常はczgの対話入力によって構成を揃える。
 
 ## 記述例
 

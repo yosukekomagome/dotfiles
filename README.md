@@ -37,6 +37,7 @@ Claude Code の導入・設定・運用については、[Claude Codeの導入�
 | Yazi プラグイン・Flavor | Ya                         | `package.toml`        |
 | 言語ランタイム          | Node.js                    | mise                  |
 | CLI ツール              | fzf、ripgrep、lazygit など | Homebrew              |
+| コミットメッセージ      | czg・commitlint            | npm（共通環境）       |
 | LSP・Formatter          | LSP サーバー・Formatter    | Mason                 |
 | 構文解析 CLI            | Tree-sitter CLI            | Homebrew              |
 | 構文解析パーサー        | Tree-sitter                | Neovim 側の設定       |
@@ -92,11 +93,14 @@ WezTerm
 ├── .zprofile
 ├── .zshrc
 ├── Brewfile
+├── commitlint.config.mjs
+├── commit-scopes.json
 ├── README.md
 ├── setup.sh
 ├── .claude/
 │   ├── settings.json
-│   └── CLAUDE.md
+│   ├── CLAUDE.md
+│   └── keybindings.json
 ├── docs/
 │   ├── claude-code.md
 │   ├── commit-reference.md
@@ -110,7 +114,21 @@ WezTerm
     │   ├── config.fish
     │   ├── fish_plugins
     │   └── functions/
+    │       ├── czg.fish
     │       └── ide.fish
+    │
+    ├── git/
+    │   ├── ignore
+    │   ├── hooks/
+    │   │   └── commit-msg
+    │   └── commitlint/
+    │       ├── commitlint.config.mjs
+    │       ├── common-scopes.json
+    │       ├── load-scopes.mjs
+    │       ├── package.json
+    │       ├── package-lock.json
+    │       └── tests/
+    │           └── load-scopes.test.mjs
     │
     ├── mise/
     │   └── config.toml
@@ -135,21 +153,22 @@ WezTerm
 ```
 
 ドキュメントは原則として `docs/` に集約し、フラットな構成で管理する。
-リポジトリ全体の概要はルートの `README.md` に記載し、`.config/` は各ツールの設定ファイルを配置する領域とする。Claude Code のユーザー共通設定と開発規約は `.claude/` で管理する。
+リポジトリ全体の概要はルートの `README.md` に記載し、`.config/` は各ツールの設定ファイルを配置する領域とする。Claude Code のユーザー共通設定と開発規約は `.claude/` で管理する。commitlint・czg の共通環境と Git Hooks は `.config/git/` で管理し、npm の依存パッケージ実体（`node_modules/`）は Git 管理しない。
 
 ### シンボリックリンク
 
-ホームディレクトリには、以下の5つのシンボリックリンクを作成する。
+ホームディレクトリには、以下の6つのシンボリックリンクを作成する。
 
 ```text
-~/.config               -> ~/dotfiles/.config
-~/.zprofile             -> ~/dotfiles/.zprofile
-~/.zshrc                -> ~/dotfiles/.zshrc
-~/.claude/settings.json -> ~/dotfiles/.claude/settings.json
-~/.claude/CLAUDE.md     -> ~/dotfiles/.claude/CLAUDE.md
+~/.config                  -> ~/dotfiles/.config
+~/.zprofile                -> ~/dotfiles/.zprofile
+~/.zshrc                   -> ~/dotfiles/.zshrc
+~/.claude/settings.json     -> ~/dotfiles/.claude/settings.json
+~/.claude/CLAUDE.md         -> ~/dotfiles/.claude/CLAUDE.md
+~/.claude/keybindings.json -> ~/dotfiles/.claude/keybindings.json
 ```
 
-`~/.claude/` 自体は実ディレクトリとし、上記2ファイルのみをリンクする。履歴・認証情報・Auto Memory などの実行時データは Git 管理しない。
+`~/.claude/` 自体は実ディレクトリとし、上記3ファイルのみをリンクする。履歴・認証情報・Auto Memory などの実行時データは Git 管理しない。
 
 これにより、各ツールの設定は dotfiles 内のファイルを直接参照する。
 
@@ -166,7 +185,7 @@ WezTerm
 - Git が利用できること
 - `~/dotfiles` にリポジトリをクローンすること
 - Homebrew は未インストールを想定
-- 第3章に示した5つのリンク作成先は未作成を想定
+- 第3章に示した6つのリンク作成先は未作成を想定
 - `~/.claude/` は未作成、または既存の実ディレクトリを想定
 
 Git が利用できない場合は、必要に応じて Xcode Command Line Tools を導入する。
@@ -198,6 +217,7 @@ zsh ~/dotfiles/setup.sh
 | 5    | Fisher 本体・fish プラグインの復元              |
 | 6    | Yazi プラグイン・Flavor の復元                  |
 | 7    | LazyVim プラグインの復元                        |
+| 8    | commitlint・czg の導入と Git Hooks の設定       |
 
 **Homebrew**
 
@@ -245,6 +265,12 @@ mise exec -- nvim --headless "+Lazy! restore" +qa
 ```
 
 `lazy-lock.json` に基づいて Neovim のプラグインを復元する。
+
+**commitlint・czg・Git Hooks**
+
+mise で管理する Node.js を使用し、`.config/git/commitlint/package-lock.json` に基づいて `npm ci --ignore-scripts` で共通環境の依存パッケージを復元する。Scope 読み込み処理のテストと Hook の実行権限を確認した後、`core.hooksPath` のグローバル設定を `~/.config/git/hooks` に設定する。
+
+既存のグローバル Hook 設定が別のパスを指している場合は、上書きせず中断する。日常の利用方法やリポジトリ固有の Scope 定義は [Git運用手順書](docs/git-operations.md) を参照する。
 
 ### 4.4 セットアップ時の注意事項
 
@@ -334,10 +360,10 @@ brew bundle check --no-upgrade --file="$HOME/dotfiles/Brewfile"
 
 ```zsh
 ls -ld ~/.config ~/.zprofile ~/.zshrc
-ls -ld ~/.claude ~/.claude/settings.json ~/.claude/CLAUDE.md
+ls -ld ~/.claude ~/.claude/settings.json ~/.claude/CLAUDE.md ~/.claude/keybindings.json
 ```
 
-5つのリンクが `~/dotfiles` 内の対応するファイル・ディレクトリを参照し、`~/.claude/` 自体は実ディレクトリであることを確認する。
+6つのリンクが `~/dotfiles` 内の対応するファイル・ディレクトリを参照し、`~/.claude/` 自体は実ディレクトリであることを確認する。
 
 ### 6.3 mise・Neovim・Node.js
 
@@ -395,6 +421,20 @@ claude --version
 
 作業対象のディレクトリで `claude` を起動し、初回はアカウントにログインする。設定・開発規約の読み込み、権限および Sandbox の状態を確認する。詳細は [Claude Codeの導入・設定・運用](docs/claude-code.md) を参照する。
 
+### 6.7 commitlint・czg・Git Hooks
+
+新しい fish セッションで確認する。
+
+```fish
+cd ~/dotfiles/.config/git/commitlint
+npm ls --depth=0
+npm test
+czg --version
+git config --show-origin --show-scope --get core.hooksPath
+```
+
+依存パッケージが導入され、Scope 読み込み処理のテストが成功し、共通 Hook の参照先が `~/.config/git/hooks` であることを確認する。対話入力と Hook の動作確認は [Git運用手順書](docs/git-operations.md) および [開発環境メンテナンス手順書](docs/maintenance.md) に従う。
+
 ---
 
 ## 7. 日常の管理・メンテナンス
@@ -406,6 +446,8 @@ claude --version
 - [Git運用規約](docs/git-policy.md)：Git 運用の基本方針・規約
 - [Git運用手順書](docs/git-operations.md)：日常開発・リリース・障害復旧の手順
 - [コミットメッセージリファレンス](docs/commit-reference.md)：コミットメッセージの分類・記述例
+
+通常のコミットには `czg` を使用し、共通の Git Hook で commitlint による検証を行う。共通 Scope は dotfiles、リポジトリ固有 Scope は各リポジトリで管理する。グローバル Hook 設定は他のリポジトリにも影響するため、独自の Hook や検証規約との競合に注意する。
 
 Homebrew パッケージの追加・削除に伴う構成変更は `Brewfile` に反映する。
 
@@ -428,6 +470,8 @@ Homebrew パッケージの追加・削除に伴う構成変更は `Brewfile` �
 現行 Mac では、`setup.sh` の zsh 構文チェック、`Brewfile` の依存関係チェック、および Fisher の導入部分の fish 構文チェックを実施済み。
 
 Fisher の初回導入処理は、一時的な XDG ディレクトリを使用した環境で実動作を検証済み。
+
+commitlint・czg の設定連携、Scope 読み込み処理のテスト、グローバル設定を使用した Git Hook の起動についても現行 Mac で確認済み。
 
 ただし、新しい Mac に対する `setup.sh` の一括実行は未検証である。初回構築後は、各ツールのインストール状態と動作を確認する。
 

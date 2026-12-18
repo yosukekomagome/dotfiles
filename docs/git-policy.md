@@ -36,17 +36,32 @@ Main-onlyの作業ブランチはmainから分岐しmainへ統合。業務シス
 
 ## 4. コミットメッセージ
 
-Conventional Commits 1.0.0を採用する。Type必須、Scope推奨（全体変更などは省略可）、Description必須。Type・Scopeは英語小文字、Scopeはケバブケース。Description・Bodyは日本語、タイトルは80文字以内を目安とし句点を原則付けない。Bodyは理由・詳細、Footerは関連情報を記載。各部は空行で区切る。
+Conventional Commits 1.0.0を採用する。Type必須、Scope推奨（全体変更などは省略可）、Description必須。Type・Scopeは英語小文字、Scopeはケバブケース。Description・Bodyは日本語、Headerは80文字以内を目安とし、末尾に句点（`。`・`.`）を付けない。Bodyは理由・詳細、Footerは関連情報を記載。各部は空行で区切る。
 
 ```text
-<type>[optional scope]: <description>
+<type>[(<scope>)][!]: <description>
 
 [body]
 
 [footer]
 ```
 
-Scopeの記述例：`feat(store): 店舗登録機能を追加`。非互換変更は原則 `!` と `BREAKING CHANGE:` の両方を記述する。Git自動生成のMerge Commit、revertは許容する。fixup!/squash!は作業中のみ許容し統合前に整理する。過去の履歴は変更しない。詳細は [コミットリファレンス](commit-reference.md)。
+Scopeの記述例：`feat(store): 店舗登録機能を追加`。非互換変更は `!` と `BREAKING CHANGE:` の両方を記述する。Git自動生成のMerge Commit、revertは許容する。fixup!/squash!は作業中のみ許容し統合前に整理する。過去の履歴は変更しない。
+
+### 4.1 Scope管理
+
+- 共通Scopeはdotfilesの `.config/git/commitlint/common-scopes.json` で管理する。
+- リポジトリ固有Scopeは各リポジトリのルートに `commit-scopes.json` を配置して管理する。固有Scopeがなければ配置不要とする。
+- 共通Scopeと固有Scopeを統合した登録済みの候補から選択する。未登録Scopeは使用しない。新規Scopeが必要な場合は定義を追加し、関連する変更と同時または事前にGit管理へ反映する。
+- Scopeを指定する場合は1つとし、省略時は括弧自体を記述しない。
+
+### 4.2 入力・検証
+
+通常のコミットメッセージはczgによる対話入力を基本とする。定型操作などでは `git commit -m`、Gitのエディタやlazygit等による入力も許容する。いずれも共通の `commit-msg` Hookでcommitlintによる検証を行う。
+
+commitlintは標準ルールのみを使用する。エラー時はコミットを拒否し、Headerの80文字超過は警告とする。単一Scope、空括弧の禁止、空行の数、箇条書き・文体など、機械的に強制しない事項は運用規約として守る。Git自動生成メッセージ等についてはcommitlintの標準の除外設定を維持する。通常運用では `--no-verify` による検証の回避は行わない。
+
+書式・文体・Footerの詳細は [コミットリファレンス](commit-reference.md)、入力・設定方法は [運用手順](git-operations.md) を参照する。
 
 ## 5. Atomic Commit
 
@@ -105,10 +120,12 @@ dotfilesは対象ツールの起動・動作・バージョン等を確認する
 
 | 状態           | 対象                                                                                                 |
 | -------------- | ---------------------------------------------------------------------------------------------------- |
-| 採用・継続     | Git CLI、lazygit、gitsigns、既存npmスクリプト、npm version、Git Tag、GitHub Releases                 |
-| 任意           | Gitのコミットテンプレート                                                                            |
-| 保留           | GitHub Actions（優先候補）、commitlint、Git Hooks/Husky、Vitest、git-cliff、gh、リリース用スクリプト |
-| 現時点で不採用 | Commitizen、lint-staged、semantic-release、release-please、自動本番デプロイ                          |
+| 採用・継続     | Git CLI、lazygit、gitsigns、既存npmスクリプト、czg、commitlint、Git標準のHooks、npm version、Git Tag、GitHub Releases |
+| 任意           | Gitのコミットテンプレート                                                                                              |
+| 保留           | GitHub Actions（優先候補）、Vitest、git-cliff、gh、リリース用スクリプト                                                  |
+| 現時点で不採用 | Commitizen、Husky、lint-staged、semantic-release、release-please、自動本番デプロイ                                    |
+
+czg・commitlint・Git Hooksはdotfilesの共通環境に集約し、miseで管理するNode.jsを使用する。`core.hooksPath` はグローバル設定とし、リポジトリごとのHook複製や専用管理ツールは導入しない。グローバル設定は規約の適用範囲外のリポジトリにも影響するため、独自のHookや規約を持つリポジトリは競合に注意する。
 
 規約違反・チェック漏れ・環境依存・デグレード・共同開発・リリース負荷が生じた際に再検討する。詳細は [運用手順](git-operations.md)。
 
@@ -119,4 +136,7 @@ dotfilesは対象ツールの起動・動作・バージョン等を確認する
 - https://git-scm.com/docs/git-merge
 - https://git-scm.com/docs/git-rebase
 - https://git-scm.com/docs/git-tag
+- https://git-scm.com/docs/githooks
+- https://commitlint.js.org/
+- https://cz-git.qbb.sh/cli/
 - https://docs.github.com/ja/repositories/releasing-projects-on-github/about-releases

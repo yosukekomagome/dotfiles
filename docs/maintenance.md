@@ -11,11 +11,12 @@
 | 0    | 事前確認             | `cd ~/dotfiles`、`git status -sb`                                                                                                         |
 | 1    | Homebrew             | `brew update`、WezTermのMultiplexer終了・残存確認、`brew upgrade --cask --greedy-latest`、WezTerm起動・接続確認、`brew upgrade --formula` |
 | 2    | mise                 | `mise upgrade --global --bump`                                                                                                            |
-| 3    | LazyVim・Tree-sitter | `:Lazy check`、`:Lazy update`、再起動                                                                                                     |
-| 4    | Mason                | `:MasonUpdate`、`:Mason` → `C` → `U`、再起動                                                                                              |
-| 5    | Fisher               | `fisher update`                                                                                                                           |
-| 6    | Yazi                 | `ya pkg upgrade`                                                                                                                          |
-| 7    | 最終確認             | `git status -sb`、`git push`                                                                                                              |
+| 3    | commitlint・czg      | `npm outdated`、必要に応じてバージョン指定で更新、`npm audit`、`npm test`                                                                 |
+| 4    | LazyVim・Tree-sitter | `:Lazy check`、`:Lazy update`、再起動                                                                                                     |
+| 5    | Mason                | `:MasonUpdate`、`:Mason` → `C` → `U`、再起動                                                                                              |
+| 6    | Fisher               | `fisher update`                                                                                                                           |
+| 7    | Yazi                 | `ya pkg upgrade`                                                                                                                          |
+| 8    | 最終確認             | `git status -sb`、`git push`                                                                                                              |
 
 早見表は更新順序を確認するためのものであり、動作確認を省略して連続実行するためのものではない。Claude Codeを含むCaskの更新可否は3.2に従って事前に判断し、更新保留中のCaskがある場合は一括更新を行わない。
 
@@ -27,16 +28,17 @@ macOS上の共通開発環境を継続的に更新し、正常動作を維持す
 
 ### 1.2 対象範囲
 
-| 管理ツール | 更新対象                                                          |
-| ---------- | ----------------------------------------------------------------- |
-| Homebrew   | Formula・Cask、mise、fish、Tree-sitter CLI、WezTerm、Claude Code、Yazi・Yaなど |
-| mise       | グローバルのNeovim・Node.js（付属npmを含む）                      |
-| lazy.nvim  | LazyVim・関連プラグイン、Tree-sitterパーサーのビルド処理          |
-| Mason      | Registry、LSPサーバー、Formatterなど                              |
-| Fisher     | Fisher本体、fishプラグイン                                        |
-| Ya         | Yaziプラグイン・テーマ                                            |
+| 管理ツール                | 更新対象                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| Homebrew                  | Formula・Cask、mise、fish、Tree-sitter CLI、WezTerm、Claude Code、Yazi・Yaなど |
+| mise                      | グローバルのNeovim・Node.js（付属npmを含む）                                   |
+| lazy.nvim                 | LazyVim・関連プラグイン、Tree-sitterパーサーのビルド処理                       |
+| Mason                     | Registry、LSPサーバー、Formatterなど                                           |
+| Fisher                    | Fisher本体、fishプラグイン                                                     |
+| Ya                        | Yaziプラグイン・テーマ                                                         |
+| npm（共通ツール専用環境） | commitlint・czgおよびその依存パッケージ                                        |
 
-macOS本体、業務システム固有のNode.jsバージョン、プロジェクトのnpm依存パッケージは対象外とする。npmグローバルパッケージの独立した更新工程は設けない。
+macOS本体、業務システム固有のNode.jsバージョン、業務プロジェクトのnpm依存パッケージは対象外とする。共通開発ツール専用のnpm環境は更新対象とするが、npmグローバルパッケージの独立した更新工程は設けない。
 
 ## 2. 運用方針
 
@@ -49,31 +51,36 @@ macOS本体、業務システム固有のNode.jsバージョン、プロジェ�
 
 ### 2.2 バージョン管理方針
 
-| 対象     | 方針                                                                                                          |
-| -------- | ------------------------------------------------------------------------------------------------------------- |
-| Homebrew | Formula・Caskが提供するバージョンを利用                                                                       |
-| mise     | Neovim・Node.jsを完全固定し、更新時に `--bump` を指定                                                         |
-| npm      | Node.js付属版を利用                                                                                           |
-| LazyVim  | 原則として対象ブランチの最新コミット。LazyVim内部の互換性制約は維持し、個別制約は明確な理由がある場合のみ設定 |
-| Mason    | Registryが提供するバージョンを利用                                                                            |
-| Fisher   | 自己管理。tideの `@v6` 指定を維持                                                                             |
-| Yazi     | `package.toml` にリビジョン・ハッシュを記録し、原則として更新可能な状態を維持                                 |
+| 対象            | 方針                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------- |
+| Homebrew        | Formula・Caskが提供するバージョンを利用                                                                       |
+| mise            | Neovim・Node.jsを完全固定し、更新時に `--bump` を指定                                                         |
+| npm             | Node.js付属版を利用                                                                                           |
+| LazyVim         | 原則として対象ブランチの最新コミット。LazyVim内部の互換性制約は維持し、個別制約は明確な理由がある場合のみ設定 |
+| Mason           | Registryが提供するバージョンを利用                                                                            |
+| Fisher          | 自己管理。tideの `@v6` 指定を維持                                                                             |
+| Yazi            | `package.toml` にリビジョン・ハッシュを記録し、原則として更新可能な状態を維持                                 |
+| commitlint・czg | 直接依存パッケージのバージョンを完全固定し、package-lock.json で依存関係を管理                                |
 
 ### 2.3 Git管理方針
 
 Git運用の基本方針、コミットメッセージ、コミット粒度などについては、[Git運用規約](git-policy.md) に従う。コミットメッセージの具体的な記述方法は、[コミットメッセージリファレンス](commit-reference.md) を参照する。
 
-| 管理ファイル                  | 更新時の扱い               |
-| ----------------------------- | -------------------------- |
-| `Brewfile`                    | 通常の更新では変更しない   |
-| `.config/mise/config.toml`    | バージョン変更時にコミット |
-| `.config/nvim/lazy-lock.json` | プラグイン更新時にコミット |
-| `.config/fish/fish_plugins`   | 管理対象の変更時にコミット |
-| `.config/yazi/package.toml`   | パッケージ更新時にコミット |
+| 管理ファイル                               | 更新時の扱い                               |
+| ------------------------------------------ | ------------------------------------------ |
+| `Brewfile`                                 | 通常の更新では変更しない                   |
+| `.config/mise/config.toml`                 | バージョン変更時にコミット                 |
+| `.config/nvim/lazy-lock.json`              | プラグイン更新時にコミット                 |
+| `.config/fish/fish_plugins`                | 管理対象の変更時にコミット                 |
+| `.config/yazi/package.toml`                | パッケージ更新時にコミット                 |
+| `.config/git/commitlint/package.json`      | 依存パッケージのバージョン変更時にコミット |
+| `.config/git/commitlint/package-lock.json` | 依存関係の変更時にコミット                 |
 
 外部ツールやプラグインの実体は各管理ツールに任せる。Fisher本体もGit管理外とする。設定ファイルは引き続きGit管理する。
 
 動作確認後、管理対象ごとに差分をコミットする。miseとLazyVimはMason更新後の総合動作確認を終えてから個別にコミットする。更新に直接伴う設定の互換性対応は、関連する更新と同一コミットに含めてもよい。独立した設定変更は分けてコミットする。pushは最終工程でまとめて行う。
+
+commitlint・czgの依存パッケージの実体（`node_modules/`）はGit管理外とする。設定・Scope定義・読み込み処理・テスト・Git HooksはGit管理する。
 
 ### 2.4 バックアップ・クリーンアップ方針
 
@@ -238,9 +245,104 @@ git diff -- .config/mise/config.toml
 - [ ] config.tomlの完全固定指定が維持されている。
 - [ ] Neovimが起動する。
 
-npmの独立した更新は行わない。旧バージョンの保持はmiseの標準動作に任せる。標準設定では更新前のバージョンは24時間の猶予期間を経て、その後のmise実行時に自動削除の対象となる。追跡済みの他の設定で必要とされるバージョンは削除対象から除外される。`upgrade.auto_prune` や保持期間の設定は変更せず、通常更新で `mise prune` は実行しない。業務プロジェクトで必要なバージョンが利用できることを確認する。詳細な互換性確認とGitコミットは3.5で実施する。
+npm本体の独立した更新は行わない。旧バージョンの保持はmiseの標準動作に任せる。標準設定では更新前のバージョンは24時間の猶予期間を経て、その後のmise実行時に自動削除の対象となる。追跡済みの他の設定で必要とされるバージョンは削除対象から除外される。`upgrade.auto_prune` や保持期間の設定は変更せず、通常更新で `mise prune` は実行しない。業務プロジェクトで必要なバージョンが利用できることを確認する。詳細な互換性確認とGitコミットは3.6で実施する。
 
-### 3.4 LazyVim・Tree-sitter
+### 3.4 commitlint・czg
+
+#### 更新対象の確認
+
+```fish
+cd ~/dotfiles/.config/git/commitlint
+npm ls --depth=0
+npm outdated --depth=0
+```
+
+直接依存パッケージのバージョンは完全固定しているため、`Latest` 列を基準に更新候補を確認する。更新候補がある場合、`npm outdated` が終了ステータス1を返すことは異常としない。
+
+公式リリース情報を確認し、Node.jsの対応バージョン、設定形式、検証ルール、対話入力への影響を確認する。更新可否は人間が判断する。
+
+#### アップデート
+
+更新するパッケージとバージョンを明示して実行する。commitlintのCLIと設定パッケージは、互換性を確認した上で原則として同時に更新する。
+
+以下の `X.Y.Z` は採用する実際のバージョンに置き換える。
+
+```fish
+npm install --save-dev --save-exact --ignore-scripts \
+    '@commitlint/cli@X.Y.Z' \
+    '@commitlint/config-conventional@X.Y.Z'
+```
+
+czgを更新する場合：
+
+```fish
+npm install --save-dev --save-exact --ignore-scripts 'czg@X.Y.Z'
+```
+
+更新時は完全固定指定を維持し、インストールスクリプトを実行しない。更新候補がない場合や更新を保留する場合は、インストール操作を省略する。
+
+#### 更新結果・動作確認
+
+```fish
+npm ls --depth=0
+npm audit
+npm install-scripts ls
+npm test
+npm run --silent commitlint -- --version
+czg --version
+```
+
+- [ ] 依存パッケージのバージョンが意図どおりである。
+- [ ] 脆弱性の検出結果を確認した。
+- [ ] 未確認のインストールスクリプトがない。
+- [ ] Scope読み込み処理のテストがすべて成功する。
+- [ ] commitlint・czgが正常に起動する。
+
+Node.jsまたはcommitlintを更新した場合は、共通Git Hookの動作も確認する。
+
+```fish
+cd ~/dotfiles
+set -l message_file (mktemp -t commitlint-hook)
+printf '%s\n' 'chore(commitlint): 動作確認' > "$message_file"
+git hook run commit-msg -- "$message_file"
+echo $status
+rm -f "$message_file"
+```
+
+終了ステータス0であることを確認する。
+
+czgを更新した場合は、必要に応じて対話入力も確認する。
+
+```fish
+czg --allow-empty --dry-run
+```
+
+Scope候補の表示やコミットメッセージの生成結果を確認する。最終確認画面で中止し、検証用のコミットは作成しない。
+
+#### Gitコミット
+
+```fish
+cd ~/dotfiles
+git diff --check
+git diff -- .config/git/commitlint/package.json .config/git/commitlint/package-lock.json
+```
+
+依存関係に差分があり、正常動作を確認できた場合のみ実行する。
+
+```fish
+git add .config/git/commitlint/package.json .config/git/commitlint/package-lock.json
+git diff --cached --check
+git diff --cached --stat
+czg
+```
+
+コミットメッセージの例：
+
+`chore(commitlint): commitlintとczgのバージョンを更新`
+
+更新に伴う互換性対応がある場合は、関連する設定変更を同一コミットに含めてもよい。
+
+### 3.5 LazyVim・Tree-sitter
 
 #### 更新対象の確認
 
@@ -272,9 +374,9 @@ nvim-treesitterの更新時はLazyVimのビルド処理によるパーサー更�
 git -C ~/dotfiles diff -- .config/nvim/lazy-lock.json
 ```
 
-詳細な動作確認とGitコミットは3.5で実施する。詳細なプラグイン管理については[LazyVimプラグイン管理手順](lazyvim-plugin-management.md)を参照する。
+詳細な動作確認とGitコミットは3.6で実施する。詳細なプラグイン管理については[LazyVimプラグイン管理手順](lazyvim-plugin-management.md)を参照する。
 
-### 3.5 Mason
+### 3.6 Mason
 
 #### Registryの更新
 
@@ -342,7 +444,7 @@ git commit -m "chore(nvim): LazyVimおよび関連プラグインを更新"
 
 互換性対応などで設定を変更した場合は、差分を確認して適切な単位でコミットする。Mason外部ツールのみの更新では通常コミット不要。
 
-### 3.6 Fisher
+### 3.7 Fisher
 
 #### アップデート
 
@@ -372,7 +474,7 @@ git -C ~/dotfiles diff -- .config/fish/
 
 Fisher本体はGit管理外のため、通常の更新ではコミット不要。`fish_plugins` は実際のコミットを記録するロックファイルではない。管理ファイルや自作設定に変更がある場合のみコミットする。
 
-### 3.7 Yazi
+### 3.8 Yazi
 
 #### アップデート
 
@@ -417,7 +519,7 @@ git commit -m "chore(yazi): プラグインおよびテーマを更新"
 
 更新に伴う設定の互換性対応がある場合は、関連ファイルも明示的にステージングし、同一コミットに含めてもよい。コミットメッセージは実際の変更内容に合わせる。
 
-### 3.8 最終確認・Git push
+### 3.9 最終確認・Git push
 
 ```fish
 cd ~/dotfiles
@@ -445,16 +547,16 @@ pushが正常終了し、作業ツリーがクリーンで、追跡ブランチ�
 
 必要なツールだけを更新する場合の例。依存関係を確認し、更新後は対象機能と関連機能を検証する。WezTermを個別更新する場合も、3.1・3.2に従ってGUIとMultiplexerサーバーを終了し、別のターミナルから実行する。更新後の起動・接続確認も同様に行う。
 
-| 対象             | コマンド・操作例                                      |
-| ---------------- | ----------------------------------------------------- |
-| Homebrew Formula | `brew upgrade --formula fish`                         |
-| WezTerm Nightly  | `brew upgrade --cask --greedy-latest wezterm@nightly` |
+| 対象             | コマンド・操作例                                         |
+| ---------------- | -------------------------------------------------------- |
+| Homebrew Formula | `brew upgrade --formula fish`                            |
+| WezTerm Nightly  | `brew upgrade --cask --greedy-latest wezterm@nightly`    |
 | Claude Code      | `brew upgrade --cask --greedy-latest claude-code@latest` |
-| Neovim           | `mise upgrade --global --bump neovim`                 |
-| Node.js          | `mise upgrade --global --bump node`                   |
-| Neovimプラグイン | `:Lazy update md-render.nvim`                         |
-| Masonパッケージ  | `:Mason` で対象を選択して `c`、`u`                    |
-| Fisher本体       | `fisher update jorgebucaran/fisher`                   |
+| Neovim           | `mise upgrade --global --bump neovim`                    |
+| Node.js          | `mise upgrade --global --bump node`                      |
+| Neovimプラグイン | `:Lazy update md-render.nvim`                            |
+| Masonパッケージ  | `:Mason` で対象を選択して `c`、`u`                       |
+| Fisher本体       | `fisher update jorgebucaran/fisher`                      |
 
 Claude Codeの個別更新は、更新保留を解除した場合に限り実施する。事前にセッションを終了し、公式リリース情報の確認と更新後の動作確認は3.2に従う。
 
@@ -548,6 +650,22 @@ Git管理された `package.toml` のリビジョン情報を利用して、プ�
 
 ただし、Homebrewで管理するYazi本体との互換性は別途考慮する必要がある。
 
+### 5.7 commitlint・czg
+
+Git管理された `package.json` と `package-lock.json` を正常動作していた状態へ復元することで、依存パッケージの環境を再構築できる。
+
+復元後は以下を実行する。
+
+```fish
+cd ~/dotfiles/.config/git/commitlint
+npm ci --ignore-scripts
+npm test
+```
+
+ただし、Node.jsと依存パッケージのバージョン互換性や配布元からの再取得可否は別途考慮する。
+
+復旧後はcommitlint・czgの起動と共通Git Hookの動作を確認する。検証エラーを回避する目的で検証ルールやGit Hooksを安易に無効化しない。
+
 ## 6. 関連ドキュメント
 
 ### 6.1 既存ドキュメント
@@ -572,3 +690,7 @@ Git管理された `package.toml` のリビジョン情報を利用して、プ�
 - [Mason](https://github.com/mason-org/mason.nvim)
 - [Fisher](https://github.com/jorgebucaran/fisher)
 - [Yazi CLI](https://yazi-rs.github.io/docs/cli/)
+- [npm outdated](https://docs.npmjs.com/cli/commands/npm-outdated)
+- [npm ci](https://docs.npmjs.com/cli/commands/npm-ci)
+- [commitlint](https://commitlint.js.org/)
+- [czg](https://cz-git.qbb.sh/cli/)

@@ -1,0 +1,16 @@
+{
+  "name": "dotfiles-commitlint",
+  "version": "0.0.0",
+  "private": true,
+  "description": "共通Git運用規約に基づくコミットメッセージの検証",
+  "type": "module",
+  "scripts": {
+    "commitlint": "commitlint --config commitlint.config.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "czg": "1.14.1"
+  }
+}

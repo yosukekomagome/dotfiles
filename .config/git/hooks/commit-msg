@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+commitlint_dir="$HOME/.config/git/commitlint"
+node_bin="$(mise -C "$HOME/dotfiles" which node)"
+
+exec "$node_bin" \
+    "$commitlint_dir/node_modules/.bin/commitlint" \
+    --config "$commitlint_dir/commitlint.config.mjs" \
+    --edit "$1"
