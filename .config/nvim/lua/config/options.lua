@@ -28,3 +28,6 @@ vim.opt.mouse = ""
 
 --  ハイフンを単語の一部として扱う
 vim.opt.iskeyword:append("-")
+
+-- Conceal（構文記号の非表示）をデフォルトで無効化
+vim.opt.conceallevel = 0
