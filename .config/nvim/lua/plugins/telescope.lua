@@ -15,6 +15,26 @@ return {
       opts.extensions = opts.extensions or {}
       opts.extensions.file_browser = {
         respect_gitignore = false,
+        follow_symlinks = true,
+
+        path_display = function(browser_opts, path)
+          local full_path = path
+
+          if not vim.startswith(path, "/") then
+            full_path = vim.fs.joinpath(browser_opts.cwd, path)
+          end
+
+          local target = vim.uv.fs_readlink(full_path)
+
+          if target then
+            local dir = vim.fs.basename(vim.fs.dirname(target))
+            local name = vim.fs.basename(target)
+            return path .. " >> " .. dir .. "/" .. name
+          end
+
+          return path
+        end,
+
         hijack_netrw = true,
         initial_mode = "normal",
         hidden = true,
@@ -22,8 +42,8 @@ return {
         theme = "dropdown",
         layout_config = {
           prompt_position = "top",
-          height = 0.5,
-          width = 0.5,
+          height = 0.8,
+          width = 0.8,
         },
         previewer = false,
         mappings = {
