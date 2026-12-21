@@ -1,20 +1,15 @@
 {
   "scopes": [
-    "blink",
     "brew",
     "claude-code",
     "commitlint",
     "fish",
     "fisher",
     "git",
-    "gitsigns",
     "lazygit",
     "lazyvim",
     "mason",
     "mise",
-    "nvim",
-    "snacks",
-    "treesitter",
     "wezterm",
     "yazi"
   ]
