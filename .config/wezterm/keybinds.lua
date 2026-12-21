@@ -11,7 +11,7 @@ local leader = { key = "t", mods = "CTRL", timeout_milliseconds = 2000 }
 local keys = {
 	-- OSネイティブライクのキー(SUPER = Cmd)
 	{ key = "q", mods = "SUPER", action = action.QuitApplication }, -- アプリ終了
-	{ key = "w", mods = "SUPER", action = action.CloseCurrentTab({ confirm = false }) }, -- 現在のTabを閉じる
+	{ key = "w", mods = "SUPER", action = action.CloseCurrentTab({ confirm = true }) }, -- 現在のTabを閉じる
 	{ key = "c", mods = "SUPER", action = action.CopyTo("Clipboard") }, -- システムのクリップボードへコピー(Cmd + c)
 	{ key = "v", mods = "SUPER", action = action.PasteFrom("Clipboard") }, -- システムのクリップボードからペースト(Cmd + v)
 	{ key = "+", mods = "SUPER", action = action.IncreaseFontSize }, -- フォントサイズ拡大
