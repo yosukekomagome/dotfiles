@@ -105,3 +105,38 @@ vim.keymap.set("n", ";e", function()
     cwd = dir,
   })
 end, { desc = "Telescope File Browser" })
+
+--------------------------------------------------
+-- 起動済みのターミナルを一覧から選択
+--------------------------------------------------
+vim.keymap.set("n", "<leader>/", function()
+  local terminals = Snacks.terminal.list()
+
+  if #terminals == 0 then
+    vim.notify("No terminals found", vim.log.levels.INFO)
+    return
+  end
+
+  table.sort(terminals, function(a, b)
+    return a.buf < b.buf
+  end)
+
+  vim.ui.select(terminals, {
+    prompt = "Select Terminal",
+
+    format_item = function(term)
+      local info = vim.b[term.buf].snacks_terminal or {}
+      local title = vim.b[term.buf].term_title
+
+      if not title or title == "" then
+        title = info.cwd and vim.fn.fnamemodify(info.cwd, ":~") or vim.api.nvim_buf_get_name(term.buf)
+      end
+
+      return string.format("%s [buf %d]", title, term.buf)
+    end,
+  }, function(selected)
+    if selected and selected:buf_valid() then
+      selected:show():focus()
+    end
+  end)
+end, { desc = "Terminal List" })

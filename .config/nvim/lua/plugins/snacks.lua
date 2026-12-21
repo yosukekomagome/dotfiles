@@ -95,5 +95,8 @@ return {
         },
       },
     },
+    keys = {
+      { "<leader>/", false },
+    },
   },
 }
