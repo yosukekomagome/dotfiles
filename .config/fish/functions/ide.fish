@@ -13,6 +13,15 @@ function ide --description WezTermの開発用ペインレイアウトを作成
     set -l fish_path (command -s fish)
     or return 1
 
+    # 上段右側を作成（Claude Code用）
+    wezterm cli split-pane \
+        --pane-id $main_pane \
+        --right --percent 30 \
+        --cwd "$cwd" \
+        -- "$fish_path" --login --interactive \
+        --init-command 'set -g fish_greeting ""; clear' >/dev/null
+    or return 1
+
     # 下段を作成（npm run dev用）
     set -l dev_pane (wezterm cli split-pane \
         --pane-id $main_pane \
@@ -22,31 +31,13 @@ function ide --description WezTermの開発用ペインレイアウトを作成
         --init-command 'set -g fish_greeting ""; clear')
     or return 1
 
-    # 上段右側を作成（Claude Code用）
-    wezterm cli split-pane \
-        --pane-id $main_pane \
-        --right --percent 50 \
-        --cwd "$cwd" \
-        -- "$fish_path" --login --interactive \
-        --init-command 'set -g fish_greeting ""; clear' >/dev/null
-    or return 1
-
     # 下段右側を作成（Git操作用）
     set -l git_pane (wezterm cli split-pane \
         --pane-id $dev_pane \
-        --right --percent 67 \
-        --cwd "$cwd" \
-        -- "$fish_path" --login --interactive \
-        --init-command 'set -g fish_greeting ""; clear')
-    or return 1
-
-    # 下段右側をさらに分割（ターミナル用）
-    wezterm cli split-pane \
-        --pane-id $git_pane \
         --right --percent 50 \
         --cwd "$cwd" \
         -- "$fish_path" --login --interactive \
-        --init-command 'set -g fish_greeting ""; clear' >/dev/null
+        --init-command 'set -g fish_greeting ""; clear')
     or return 1
 
     # タブ名を変更
