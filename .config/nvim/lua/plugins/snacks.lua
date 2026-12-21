@@ -86,6 +86,14 @@ return {
           row = 0.5, -- 入力ウィンドウを画面中央に表示する
         },
       },
+      terminal = {
+        win = {
+          position = "float", -- ターミナルを下部分割ではなくフローティングで開く
+          border = "rounded",
+          width = 0.8,
+          height = 0.8,
+        },
+      },
     },
   },
 }
