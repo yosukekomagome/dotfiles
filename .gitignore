@@ -31,6 +31,9 @@ fishd.tmp.*
 # 3. Fisherのプラグインリスト自体は絶対にGit管理するので例外とする
 !**/fish/fish_plugins
 
+# 4. Fisherのインストール記録は端末ごとのデータのため除外する
+**/fish/fisher_records
+
 
 # ==========================================
 # yazi / yazi Plugins
