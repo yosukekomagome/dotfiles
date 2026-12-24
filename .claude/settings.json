@@ -11,9 +11,7 @@
       "Bash(git log *)",
       "Read(~/dotfiles/docs/git-policy.md)",
       "Read(~/dotfiles/docs/git-operations.md)",
-      "Read(~/dotfiles/docs/commit-reference.md)",
-      "Read(~/develop/kintone-ts-template/docs/structure.md)",
-      "Read(~/develop/kintone-ts-template/docs/development.md)"
+      "Read(~/dotfiles/docs/commit-reference.md)"
     ],
     "deny": [
       "Bash(git add *)",
