@@ -73,11 +73,11 @@ WezTerm
 
 各設定ファイルの役割は以下のとおり。
 
-| ファイル                   | 役割                               |
-| -------------------------- | ---------------------------------- |
-| `.zprofile`                | Homebrew の PATH・環境変数設定     |
+| ファイル                       | 役割                     |
+| -------------------------- | ---------------------- |
+| `.zprofile`                | Homebrew の PATH・環境変数設定 |
 | `.zshrc`                   | zsh の初期設定と fish への切り替え |
-| `.config/fish/config.fish` | fish の各種設定                    |
+| `.config/fish/config.fish` | fish の各種設定             |
 
 `.zprofile` では `brew shellenv` を使用し、Homebrew の PATH を設定する。また、`HOMEBREW_NO_AUTO_UPDATE=1` を指定する。
 

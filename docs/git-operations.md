@@ -24,14 +24,14 @@ git push
 
 共通設定の `skipQuestions` によりLonger descriptionの質問を省略する。fish関数で `GIT_EDITOR=nvim` を設定し、`--edit` を付与することで、最終確認後にNeovimを起動する。
 
-| 入力項目 | 操作 |
-| -------- | ---- |
-| Type | 変更内容に応じて選択する |
-| Scope | 登録済み候補から1つ選択する。省略する場合は `empty` を選択する |
-| Short description | HeaderのDescriptionを日本語で簡潔に記述する |
-| Breaking Change | 非互換変更の場合は `!` の付与を選択し、変更内容・影響を記述する |
-| Issues | `Refs:`（参照）、`Closes:`（解決・終了）、または `skip` を選択する |
-| 最終確認 | 生成されたメッセージを確認し、`y` を選択してNeovimを起動する |
+| 入力項目              | 操作                                            |
+| ----------------- | --------------------------------------------- |
+| Type              | 変更内容に応じて選択する                                  |
+| Scope             | 登録済み候補から1つ選択する。省略する場合は `empty` を選択する          |
+| Short description | HeaderのDescriptionを日本語で簡潔に記述する                |
+| Breaking Change   | 非互換変更の場合は `!` の付与を選択し、変更内容・影響を記述する            |
+| Issues            | `Refs:`（参照）、`Closes:`（解決・終了）、または `skip` を選択する |
+| 最終確認              | 生成されたメッセージを確認し、`y` を選択してNeovimを起動する           |
 
 Neovimでは生成済みのHeaderと、Footerがあればその内容を確認し、必要に応じてBodyを記述する。Bodyを省略する場合もNeovimで最終的なメッセージを確認する。Header・Footerの修正が必要な場合はNeovim上で編集してよい。
 
@@ -279,22 +279,22 @@ v1からv2への初回切替では、直前のv1本番成果物および設定�
 
 ## 7. コマンドリファレンス
 
-| 操作                 | コマンド                                     |
-| -------------------- | -------------------------------------------- |
-| 状態確認             | `git status -sb`                             |
-| 未ステージ差分       | `git diff`                                   |
-| ステージ済み差分     | `git diff --cached`                          |
-| 差分の空白エラー確認 | `git diff --cached --check`                  |
-| 部分ステージ         | `git add -p`                                 |
-| コミット             | `czg`                                        |
-| Hook設定確認         | `git config --show-origin --get core.hooksPath` |
-| 履歴グラフ           | `git log --graph --oneline --decorate --all` |
-| リリース第一親履歴   | `git log --first-parent --oneline main`      |
-| リリース間の変更     | `git diff v2.0.0 v2.1.0`                     |
-| リリース間のコミット | `git log --oneline v2.0.0..v2.1.0`           |
-| 過去版の確認         | `git switch --detach v2.0.0`                 |
-| タグ一覧             | `git tag --list`                             |
-| 公開済み変更の取消   | `git revert <commit>`                        |
-| 通常のブランチ削除   | `git branch -d <branch>`                     |
+| 操作         | コマンド                                            |
+| ---------- | ----------------------------------------------- |
+| 状態確認       | `git status -sb`                                |
+| 未ステージ差分    | `git diff`                                      |
+| ステージ済み差分   | `git diff --cached`                             |
+| 差分の空白エラー確認 | `git diff --cached --check`                     |
+| 部分ステージ     | `git add -p`                                    |
+| コミット       | `czg`                                           |
+| Hook設定確認   | `git config --show-origin --get core.hooksPath` |
+| 履歴グラフ      | `git log --graph --oneline --decorate --all`    |
+| リリース第一親履歴  | `git log --first-parent --oneline main`         |
+| リリース間の変更   | `git diff v2.0.0 v2.1.0`                        |
+| リリース間のコミット | `git log --oneline v2.0.0..v2.1.0`              |
+| 過去版の確認     | `git switch --detach v2.0.0`                    |
+| タグ一覧       | `git tag --list`                                |
+| 公開済み変更の取消  | `git revert <commit>`                           |
+| 通常のブランチ削除  | `git branch -d <branch>`                        |
 
 履歴の書き換え、強制削除、Reset等は対象と影響を確認して実行する。作業ブランチが未統合でも upstream の関係によって削除可能な場合があるため、統合先への到達可能性を確認する。
