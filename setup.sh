@@ -39,18 +39,21 @@ link_targets=(
   .claude/CLAUDE.md
   .claude/keybindings.json
   .claude/rules
+  .claude/skills/commit-plan
 )
 
-# ~/.claudeは実ディレクトリとして管理する
-if [[ -L "$HOME/.claude" ]]; then
-  echo "Error: $HOME/.claude がシンボリックリンクです"
-  exit 1
-fi
+# ~/.claude と ~/.claude/skills は実ディレクトリとして管理する
+for dir in "$HOME/.claude" "$HOME/.claude/skills"; do
+  if [[ -L "$dir" ]]; then
+    echo "Error: $dir がシンボリックリンクです"
+    exit 1
+  fi
 
-if [[ -e "$HOME/.claude" && ! -d "$HOME/.claude" ]]; then
-  echo "Error: $HOME/.claude がディレクトリではありません"
-  exit 1
-fi
+  if [[ -e "$dir" && ! -d "$dir" ]]; then
+    echo "Error: $dir がディレクトリではありません"
+    exit 1
+  fi
+done
 
 # リンク元の存在確認・既存の設定ファイルとの衝突確認
 for name in "${link_targets[@]}"; do
@@ -66,7 +69,7 @@ for name in "${link_targets[@]}"; do
 done
 
 # Claude Codeの設定ディレクトリ作成
-mkdir -p "$HOME/.claude"
+mkdir -p "$HOME/.claude/skills"
 
 # シンボリックリンク作成
 for name in "${link_targets[@]}"; do

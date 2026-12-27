@@ -48,6 +48,7 @@ claude --version
 | `/model`・`/effort`                | モデル・Effortの確認や変更        |
 | `/permissions`・`/sandbox`         | 権限・Sandboxの確認               |
 | `/memory`                          | 開発規約・Auto Memoryの確認       |
+| `/skills`                          | スキルの一覧・呼び出し設定の確認  |
 | `/context`・`/usage`               | コンテキスト・利用状況の確認      |
 | `/exit`                            | セッションの終了                  |
 
@@ -74,8 +75,11 @@ Neovimに近い操作感とするため、入力欄はVimモードを標準と�
 │   ├── settings.json
 │   ├── CLAUDE.md
 │   ├── keybindings.json
-│   └── rules/
-│       └── termaid.md
+│   ├── rules/
+│   │   └── termaid.md
+│   └── skills/
+│       └── commit-plan/
+│           └── SKILL.md
 ├── Brewfile
 └── setup.sh
 
@@ -84,31 +88,39 @@ Neovimに近い操作感とするため、入力欄はVimモードを標準と�
 ├── CLAUDE.md        -> ~/dotfiles/.claude/CLAUDE.md
 ├── keybindings.json -> ~/dotfiles/.claude/keybindings.json
 ├── rules            -> ~/dotfiles/.claude/rules
+├── skills/
+│   ├── commit-plan  -> ~/dotfiles/.claude/skills/commit-plan
+│   └── その他の実行時データ
 ├── plugins/
 └── その他の実行時データ
 ```
 
-`~/.claude/` は実ディレクトリとして維持し、`setup.sh` で上記3ファイルと `rules/` ディレクトリへのシンボリックリンクを絶対パスで作成する。`rules/` 内にルールを追加する際は、ファイルごとにリンクを作成する必要はない。
+`~/.claude/` と `~/.claude/skills/` は実ディレクトリとして維持する。`setup.sh` は上記3ファイル、`rules/`、各自作スキルのディレクトリへのシンボリックリンクを絶対パスで作成する。
 
-| ファイル                     | 役割                                          |
-| ---------------------------- | --------------------------------------------- |
-| `.claude/settings.json`      | Claude Codeの動作設定・権限・セキュリティ設定 |
-| `.claude/CLAUDE.md`          | ユーザー共通の開発規約・行動規範              |
-| `.claude/keybindings.json`   | Claude Codeのキーバインド                     |
-| `.claude/rules/termaid.md`   | termaidで表示するMermaid図の出力規則          |
-| 各プロジェクトの `CLAUDE.md` | プロジェクト固有の指示・正式文書への参照先    |
+| ファイル                              | 役割                                          |
+| ------------------------------------- | --------------------------------------------- |
+| `.claude/settings.json`               | Claude Codeの動作設定・権限・セキュリティ設定 |
+| `.claude/CLAUDE.md`                   | ユーザー共通の開発規約・行動規範              |
+| `.claude/keybindings.json`            | Claude Codeのキーバインド                     |
+| `.claude/rules/termaid.md`            | termaidで表示するMermaid図の出力規則          |
+| `.claude/skills/commit-plan/SKILL.md` | コミットプランとメッセージの作成手順          |
+| 各プロジェクトの `CLAUDE.md`          | プロジェクト固有の指示・正式文書への参照先    |
 
 ### 3.2. セットアップ・変更管理
 
 新規環境では [README.md](../README.md) のセットアップ手順に従う。`setup.sh` はリンク元の存在および既存ファイルとの衝突を事前に確認する。既存ファイルを上書きせず、既存リンクがある状態での再実行も前提としない。
 
-設定を変更する場合はdotfiles側の実体を編集する。Claude Codeの設定操作によって実体が更新される場合もあるため、変更後はGit差分を確認する。
+`rules/` はディレクトリ全体をリンクしているため、ルールの追加時にリンクを増やす必要はない。自作スキルを追加する場合は、`.claude/skills/<スキル名>/SKILL.md` を配置し、[setup.sh](../setup.sh) の `link_targets` に `.claude/skills/<スキル名>` を追加する。既存環境では同名の項目がないことを確認し、新しいスキルのリンクだけを作成する。
+
+設定や自作スキルを変更する場合はdotfiles側の実体を編集する。Claude Codeの設定操作によって実体が更新される場合もあるため、変更後はGit差分を確認する。
 
 通常の運用では `settings.local.json` を追加せず、既存の管理構成を維持する。
 
 ### 3.3. Git管理の対象
 
-ユーザー共通の `settings.json`、`CLAUDE.md`、`keybindings.json` および `rules/` をGit管理する。`rules/` 全体が管理対象となるため、機密情報や端末固有の設定は配置しない。
+dotfilesの `.claude/` 配下では、`settings.json`、`CLAUDE.md`、`keybindings.json`、`rules/` および自作スキルを置く `skills/` をGit管理する。機密情報や端末固有の設定は配置しない。
+
+`~/.claude/skills/` 内の `synced/` や `.trash/` は端末側に残し、dotfilesには含めない。
 
 `~/.claude/plugins/` 配下のプラグイン本体やキャッシュ、`~/.claude.json`、セッション履歴、Auto Memory、認証情報、ログ、計画ファイル、バックアップなどはGit管理しない。
 
@@ -228,6 +240,27 @@ env CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 \
 
 図がペイン幅を超えるとソースのまま表示されることがある。描画されない場合は、ペインを広げるか、短いラベルの縦向きの図で再確認する。
 
+### 5.5. commit-planの利用と動作確認
+
+`commit-plan` は、未コミットの変更からコミット単位と推奨順序、日本語のコミットメッセージを提案するユーザー共通の自作スキルである。対象リポジトリのルートで `claude` を起動し、Claude Codeの入力欄で次のコマンドを引数なしで実行する。
+
+```text
+/commit-plan
+```
+
+[SKILL.md](../.claude/skills/commit-plan/SKILL.md) に実行手順と出力形式を定義する。提案の判断基準は [6.3. 品質管理・Git運用](#63-品質管理git運用) の参照先に従う。
+
+スキルは実行時点の変更を確認して提案を返す。ファイルの変更、`czg` の起動、Gitの更新は行わない。
+
+各案の対象箇所と分割理由を確認し、採用する案に沿って人間がステージングする。ステージした差分と提案が一致することを確認してから `czg` に入力し、必要に応じてNeovimでBodyを記述する。
+
+#### 動作確認
+
+1. dotfiles以外の検証用リポジトリ（[7.2. 既知の問題・制約](#72-既知の問題制約)）で新しいセッションを開始する。
+2. `/skills` で `commit-plan` がユーザースコープ（`user`）かつ手動呼び出し専用（`user-only`）として表示されることを確認する。
+3. 変更がない状態で `/commit-plan` を実行し、変更がない旨を報告して終了することを確認する。
+4. 未コミットの変更があるリポジトリでは、`/commit-plan` の提案に変更の漏れや重複がなく、規約に沿っていることを確認する。`czg` の入力順に沿った提案と、必要な場合に別途示されるBodyを確認する。提案後も作業ツリーとステージングの状態が変わっていないことを確認する。
+
 ## 6. 開発ワークフロー
 
 ### 6.1. 役割分担
@@ -255,7 +288,7 @@ env CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 \
         ↓
 差分レビュー・最終確認
         ↓
-コミットメッセージの作成
+コミット単位の決定・メッセージの作成
         ↓
 コミット・push（人間）
 ```
@@ -268,7 +301,7 @@ env CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 \
 
 品質管理には既存の仕組みを利用する。Neovimによる保存時の整形・ESLint修正を維持し、各プロジェクトの正式な規約に従って型チェック、Lint、書式チェック、ビルド、動作確認などを実施する。
 
-Git差分レビューではステージング済み・未ステージング・未追跡の変更を確認対象とする。Claude Codeはレビューやコミットメッセージの作成を支援できるが、Gitの更新操作はすべて人間が行う。AIのCo-Authored-Byトレーラーは付与しない。
+Git差分レビューではステージング済み・未ステージング・未追跡の変更を確認対象とする。コミット単位やメッセージの検討には必要に応じて [commit-plan](#55-commit-planの利用と動作確認) を利用する。Gitの更新操作はすべて人間が行う。AIのCo-Authored-Byトレーラーは付与しない。
 
 Git運用の共通原則と作業別の参照方針はユーザー共通の [CLAUDE.md](../.claude/CLAUDE.md) で管理する。詳細は [Git運用規約](git-policy.md)、[Git操作手順](git-operations.md)、[コミットメッセージのリファレンス](commit-reference.md) を正本として参照する。適用対象およびプロジェクト固有の例外は正式な規約に従う。
 
@@ -313,6 +346,7 @@ Claude Codeの更新を保留する場合は、一括Cask更新によって意�
 - [Sandboxing](https://code.claude.com/docs/en/sandboxing)
 - [Memory](https://code.claude.com/docs/en/memory)
 - [MCP](https://code.claude.com/docs/en/mcp)
+- [Skills](https://code.claude.com/docs/en/skills)
 - [Plugins](https://code.claude.com/docs/en/plugins/install)
 - [Plugin CLI](https://code.claude.com/docs/en/plugins/cli-reference)
 - [Data Usage](https://code.claude.com/docs/en/data-usage)

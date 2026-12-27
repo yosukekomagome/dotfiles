@@ -101,8 +101,11 @@ WezTerm
 │   ├── settings.json
 │   ├── CLAUDE.md
 │   ├── keybindings.json
-│   └── rules/
-│       └── termaid.md
+│   ├── rules/
+│   │   └── termaid.md
+│   └── skills/
+│       └── commit-plan/
+│           └── SKILL.md
 ├── docs/
 │   ├── claude-code.md
 │   ├── commit-reference.md
@@ -155,23 +158,24 @@ WezTerm
 ```
 
 ドキュメントは原則として `docs/` に集約し、フラットな構成で管理する。
-リポジトリ全体の概要はルートの `README.md` に記載し、`.config/` は各ツールの設定ファイルを配置する領域とする。Claude Code のユーザー共通設定と開発規約は `.claude/` で管理する。commitlint・czg の共通環境と Git Hooks は `.config/git/` で管理し、npm の依存パッケージ実体（`node_modules/`）は Git 管理しない。
+リポジトリ全体の概要はルートの `README.md` に記載し、`.config/` は各ツールの設定ファイルを配置する領域とする。Claude Code のユーザー共通設定・開発規約・自作スキルは `.claude/` で管理する。commitlint・czg の共通環境と Git Hooks は `.config/git/` で管理し、npm の依存パッケージ実体（`node_modules/`）は Git 管理しない。
 
 ### シンボリックリンク
 
-ホームディレクトリには、以下の7つのシンボリックリンクを作成する。
+ホームディレクトリには、以下の8つのシンボリックリンクを作成する。
 
 ```text
-~/.config                  -> ~/dotfiles/.config
-~/.zprofile                -> ~/dotfiles/.zprofile
-~/.zshrc                   -> ~/dotfiles/.zshrc
-~/.claude/settings.json    -> ~/dotfiles/.claude/settings.json
-~/.claude/CLAUDE.md        -> ~/dotfiles/.claude/CLAUDE.md
-~/.claude/keybindings.json -> ~/dotfiles/.claude/keybindings.json
-~/.claude/rules            -> ~/dotfiles/.claude/rules
+~/.config                    -> ~/dotfiles/.config
+~/.zprofile                  -> ~/dotfiles/.zprofile
+~/.zshrc                     -> ~/dotfiles/.zshrc
+~/.claude/settings.json      -> ~/dotfiles/.claude/settings.json
+~/.claude/CLAUDE.md          -> ~/dotfiles/.claude/CLAUDE.md
+~/.claude/keybindings.json   -> ~/dotfiles/.claude/keybindings.json
+~/.claude/rules              -> ~/dotfiles/.claude/rules
+~/.claude/skills/commit-plan -> ~/dotfiles/.claude/skills/commit-plan
 ```
 
-`~/.claude/` 自体は実ディレクトリとし、その中に上記3ファイルと `rules/` ディレクトリへのリンクを作成する。履歴・認証情報・Auto Memory などの実行時データは Git 管理しない。
+`~/.claude/` と `~/.claude/skills/` は実ディレクトリとして維持する。`rules/` はディレクトリ全体を、自作スキルはスキルごとにリンクする。履歴・認証情報・Auto Memory などの実行時データは Git 管理しない。
 
 これにより、各ツールの設定は dotfiles 内のファイルを直接参照する。
 
@@ -189,7 +193,7 @@ WezTerm
 - `~/dotfiles` にリポジトリをクローンすること
 - Homebrew は未インストールを想定
 - 第3章に示したリンク作成先は未作成を想定
-- `~/.claude/` は未作成、または既存の実ディレクトリを想定
+- `~/.claude/` と `~/.claude/skills/` はそれぞれ未作成、または既存の実ディレクトリを想定
 
 Git が利用できない場合は、必要に応じて Xcode Command Line Tools を導入する。
 
@@ -236,7 +240,13 @@ Brewfile に定義されたアプリ・CLI ツールを導入する。
 
 **シンボリックリンク**
 
-リンク元が存在しない場合、リンク作成先に既存ファイルやリンク（リンク切れを含む）がある場合、または `~/.claude/` がシンボリックリンクや通常ファイルの場合は、リンクを作成せずに中断する。`~/.claude/` が未作成の場合は実ディレクトリを作成し、既存の実ディレクトリ内のデータは維持する。
+次のいずれかに該当する場合は、リンクを作成する前に中断する。
+
+- リンク元が存在しない。
+- リンク作成先にファイル、ディレクトリ、シンボリックリンク（リンク切れを含む）のいずれかが存在する。
+- `~/.claude/` または `~/.claude/skills/` がすでに存在し、実ディレクトリではない（シンボリックリンクを含む）。
+
+`~/.claude/` と `~/.claude/skills/` は、未作成の場合のみ作成する。既存の実ディレクトリ内のデータは維持する。
 
 **mise**
 
@@ -370,9 +380,10 @@ brew bundle check --no-upgrade --file="$HOME/dotfiles/Brewfile"
 ```zsh
 ls -ld ~/.config ~/.zprofile ~/.zshrc
 ls -ld ~/.claude ~/.claude/settings.json ~/.claude/CLAUDE.md ~/.claude/keybindings.json ~/.claude/rules
+ls -ld ~/.claude/skills ~/.claude/skills/commit-plan
 ```
 
-第3章に示したすべてのリンクが `~/dotfiles` 内の対応するファイル・ディレクトリを参照し、`~/.claude/` 自体は実ディレクトリであることを確認する。
+第3章に示したすべてのリンクが `~/dotfiles` 内の対応するファイル・ディレクトリを参照し、`~/.claude/` と `~/.claude/skills/` が実ディレクトリであることを確認する。
 
 ### 6.3 mise・Neovim・Node.js
 
@@ -429,6 +440,8 @@ claude --version
 ```
 
 作業対象のディレクトリで `claude` を起動し、初回はアカウントにログインする。設定・開発規約・独自ルールの読み込み、権限と Sandbox の状態、termaid による図の表示を確認する。詳細は [Claude Codeの導入・設定・運用](docs/claude-code.md) を参照する。
+
+[commit-plan の動作確認](docs/claude-code.md#55-commit-planの利用と動作確認) に従い、dotfiles 以外のリポジトリでも自作スキルを呼び出せることを確認する。
 
 ### 6.7 commitlint・czg・Git Hooks
 

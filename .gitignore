@@ -51,3 +51,4 @@ fishd.tmp.*
 !/.claude/CLAUDE.md
 !/.claude/keybindings.json
 !/.claude/rules/
+!/.claude/skills/
