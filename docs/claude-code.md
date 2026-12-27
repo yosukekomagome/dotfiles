@@ -152,7 +152,7 @@ Auto Modeを標準運用には採用しない。
 
 ### 4.3. Permission Rules・Sandbox
 
-Permission Rulesでは、代表的なGit参照コマンドおよび正式文書の読み取りを許可し、Git更新操作や機密情報へのアクセスを拒否する。Edit・Writeは承認対象とする。
+Permission Rulesでは、代表的なGit参照コマンド、正式文書および共通Scope定義の読み取りを許可し、Git更新操作や機密情報へのアクセスを拒否する。Edit・Writeは承認対象とする。
 
 Gitの更新操作は人間が行う。参照機能を含むGitサブコマンドでも、更新機能を持つものは拒否対象となる場合がある。
 

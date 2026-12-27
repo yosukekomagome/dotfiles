@@ -10,9 +10,8 @@
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
-      "Read(~/dotfiles/docs/git-policy.md)",
-      "Read(~/dotfiles/docs/git-operations.md)",
-      "Read(~/dotfiles/docs/commit-reference.md)"
+      "Read(~/dotfiles/docs/*.md)",
+      "Read(~/dotfiles/.config/git/commitlint/common-scopes.json)"
     ],
     "deny": [
       "Bash(git add *)",
