@@ -76,9 +76,9 @@ Neovimに近い操作感とするため、入力欄はVimモードを標準と�
 │   ├── CLAUDE.md
 │   ├── keybindings.json
 │   ├── rules/
-│   │   └── termaid.md
+│   │   └── <ルール名>.md
 │   └── skills/
-│       └── commit-plan/
+│       └── <スキル名>/
 │           └── SKILL.md
 ├── Brewfile
 └── setup.sh
@@ -89,7 +89,7 @@ Neovimに近い操作感とするため、入力欄はVimモードを標準と�
 ├── keybindings.json -> ~/dotfiles/.claude/keybindings.json
 ├── rules            -> ~/dotfiles/.claude/rules
 ├── skills/
-│   ├── commit-plan  -> ~/dotfiles/.claude/skills/commit-plan
+│   ├── <スキル名>   -> ~/dotfiles/.claude/skills/<スキル名>
 │   └── その他の実行時データ
 ├── plugins/
 └── その他の実行時データ
@@ -102,8 +102,8 @@ Neovimに近い操作感とするため、入力欄はVimモードを標準と�
 | `.claude/settings.json`               | Claude Codeの動作設定・権限・セキュリティ設定 |
 | `.claude/CLAUDE.md`                   | ユーザー共通の開発規約・行動規範              |
 | `.claude/keybindings.json`            | Claude Codeのキーバインド                     |
-| `.claude/rules/termaid.md`            | termaidで表示するMermaid図の出力規則          |
-| `.claude/skills/commit-plan/SKILL.md` | コミットプランとメッセージの作成手順          |
+| `.claude/rules/<ルール名>.md`         | 用途別のユーザー共通ルール                    |
+| `.claude/skills/<スキル名>/SKILL.md`  | 自作スキルの実行手順と出力形式                |
 | 各プロジェクトの `CLAUDE.md`          | プロジェクト固有の指示・正式文書への参照先    |
 
 ### 3.2. セットアップ・変更管理

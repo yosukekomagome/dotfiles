@@ -87,6 +87,8 @@ WezTerm
 
 ## 3. dotfiles のディレクトリ構成
 
+用途別のディレクトリと環境構築に使う主なファイルを示す。個別の文書、関数、プラグイン設定、ルール、スキルは省略する。
+
 ```text
 ~/dotfiles/
 ├── .gitignore
@@ -102,59 +104,23 @@ WezTerm
 │   ├── CLAUDE.md
 │   ├── keybindings.json
 │   ├── rules/
-│   │   └── termaid.md
 │   └── skills/
-│       └── commit-plan/
-│           └── SKILL.md
 ├── docs/
-│   ├── claude-code.md
-│   ├── commit-reference.md
-│   ├── git-operations.md
-│   ├── git-policy.md
-│   ├── lazyvim-plugin-management.md
-│   ├── maintenance.md
-│   └── yazi-setup.md
 └── .config/
     ├── fish/
-    │   ├── config.fish
-    │   ├── fish_plugins
     │   └── functions/
-    │       ├── czg.fish
-    │       └── ide.fish
-    │
     ├── git/
-    │   ├── ignore
     │   ├── hooks/
-    │   │   └── commit-msg
     │   └── commitlint/
-    │       ├── commitlint.config.mjs
-    │       ├── common-scopes.json
-    │       ├── load-scopes.mjs
-    │       ├── package.json
-    │       ├── package-lock.json
     │       └── tests/
-    │           └── load-scopes.test.mjs
-    │
     ├── mise/
     │   └── config.toml
-    │
     ├── nvim/
-    │   ├── init.lua
-    │   ├── lazy-lock.json
-    │   ├── lazyvim.json
     │   └── lua/
     │       ├── config/
     │       └── plugins/
-    │
     ├── wezterm/
-    │   └── wezterm.lua
-    │
     └── yazi/
-        ├── init.lua
-        ├── yazi.toml
-        ├── keymap.toml
-        ├── theme.toml
-        └── package.toml
 ```
 
 ドキュメントは原則として `docs/` に集約し、フラットな構成で管理する。
@@ -162,7 +128,7 @@ WezTerm
 
 ### シンボリックリンク
 
-ホームディレクトリには、以下の8つのシンボリックリンクを作成する。
+[setup.sh](setup.sh) は `link_targets` に指定した項目について、以下のようにシンボリックリンクを作成する。
 
 ```text
 ~/.config                    -> ~/dotfiles/.config
@@ -172,7 +138,7 @@ WezTerm
 ~/.claude/CLAUDE.md          -> ~/dotfiles/.claude/CLAUDE.md
 ~/.claude/keybindings.json   -> ~/dotfiles/.claude/keybindings.json
 ~/.claude/rules              -> ~/dotfiles/.claude/rules
-~/.claude/skills/commit-plan -> ~/dotfiles/.claude/skills/commit-plan
+~/.claude/skills/<スキル名>  -> ~/dotfiles/.claude/skills/<スキル名>
 ```
 
 `~/.claude/` と `~/.claude/skills/` は実ディレクトリとして維持する。`rules/` はディレクトリ全体を、自作スキルはスキルごとにリンクする。履歴・認証情報・Auto Memory などの実行時データは Git 管理しない。
@@ -192,7 +158,7 @@ WezTerm
 - Git が利用できること
 - `~/dotfiles` にリポジトリをクローンすること
 - Homebrew は未インストールを想定
-- 第3章に示したリンク作成先は未作成を想定
+- `setup.sh` の `link_targets` に指定したリンク作成先は未作成を想定
 - `~/.claude/` と `~/.claude/skills/` はそれぞれ未作成、または既存の実ディレクトリを想定
 
 Git が利用できない場合は、必要に応じて Xcode Command Line Tools を導入する。
@@ -380,10 +346,11 @@ brew bundle check --no-upgrade --file="$HOME/dotfiles/Brewfile"
 ```zsh
 ls -ld ~/.config ~/.zprofile ~/.zshrc
 ls -ld ~/.claude ~/.claude/settings.json ~/.claude/CLAUDE.md ~/.claude/keybindings.json ~/.claude/rules
-ls -ld ~/.claude/skills ~/.claude/skills/commit-plan
+ls -ld ~/.claude/skills
+ls -la ~/.claude/skills/
 ```
 
-第3章に示したすべてのリンクが `~/dotfiles` 内の対応するファイル・ディレクトリを参照し、`~/.claude/` と `~/.claude/skills/` が実ディレクトリであることを確認する。
+`~/.claude/` と `~/.claude/skills/` が実ディレクトリであることを確認する。`setup.sh` の `link_targets` と照合し、各リンクが `~/dotfiles/` 内の対応するファイルやディレクトリを参照していることを確認する。
 
 ### 6.3 mise・Neovim・Node.js
 
