@@ -2,7 +2,8 @@
   "syncClaudeAiSkills": false,
   "syncClaudeAiPlugins": false,
   "env": {
-    "DISABLE_ERROR_REPORTING": "1"
+    "DISABLE_ERROR_REPORTING": "1",
+    "TERMAID_SESSION_HINT": "off"
   },
   "permissions": {
     "allow": [
@@ -85,6 +86,18 @@
   "model": "opus",
   "disableClaudeAiConnectors": true,
   "enableArtifact": false,
+  "enabledPlugins": {
+    "termaid@termaid": true
+  },
+  "extraKnownMarketplaces": {
+    "termaid": {
+      "source": {
+        "source": "github",
+        "repo": "fasouto/termaid"
+      },
+      "autoUpdate": false
+    }
+  },
   "sandbox": {
     "enabled": true,
     "failIfUnavailable": true,

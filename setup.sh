@@ -38,6 +38,7 @@ link_targets=(
   .claude/settings.json
   .claude/CLAUDE.md
   .claude/keybindings.json
+  .claude/rules
 )
 
 # ~/.claudeは実ディレクトリとして管理する

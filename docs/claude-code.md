@@ -35,6 +35,8 @@ claude --version
 
 具体的な設定値は [settings.json](../.claude/settings.json) を正とする。モデルのバージョンや利用可能な機能は更新に伴って変わるため、必要に応じて実行環境で確認する。
 
+新しいMacでのtermaidの導入状態と動作は [5.4. termaidによる図解表示](#54-termaidによる図解表示) に従って確認する。
+
 ### 2.3. 基本操作
 
 | 操作                               | 用途                              |
@@ -71,7 +73,9 @@ Neovimに近い操作感とするため、入力欄はVimモードを標準と�
 ├── .claude/
 │   ├── settings.json
 │   ├── CLAUDE.md
-│   └── keybindings.json
+│   ├── keybindings.json
+│   └── rules/
+│       └── termaid.md
 ├── Brewfile
 └── setup.sh
 
@@ -79,16 +83,19 @@ Neovimに近い操作感とするため、入力欄はVimモードを標準と�
 ├── settings.json    -> ~/dotfiles/.claude/settings.json
 ├── CLAUDE.md        -> ~/dotfiles/.claude/CLAUDE.md
 ├── keybindings.json -> ~/dotfiles/.claude/keybindings.json
+├── rules            -> ~/dotfiles/.claude/rules
+├── plugins/
 └── その他の実行時データ
 ```
 
-`~/.claude/` は実ディレクトリとして維持し、ユーザー共通の設定と開発規約のみをdotfilesに配置する。各ファイルは `setup.sh` により絶対パスのシンボリックリンクとして作成する。
+`~/.claude/` は実ディレクトリとして維持し、`setup.sh` で上記3ファイルと `rules/` ディレクトリへのシンボリックリンクを絶対パスで作成する。`rules/` 内にルールを追加する際は、ファイルごとにリンクを作成する必要はない。
 
 | ファイル                     | 役割                                          |
 | ---------------------------- | --------------------------------------------- |
 | `.claude/settings.json`      | Claude Codeの動作設定・権限・セキュリティ設定 |
 | `.claude/CLAUDE.md`          | ユーザー共通の開発規約・行動規範              |
 | `.claude/keybindings.json`   | Claude Codeのキーバインド                     |
+| `.claude/rules/termaid.md`   | termaidで表示するMermaid図の出力規則          |
 | 各プロジェクトの `CLAUDE.md` | プロジェクト固有の指示・正式文書への参照先    |
 
 ### 3.2. セットアップ・変更管理
@@ -101,7 +108,9 @@ Neovimに近い操作感とするため、入力欄はVimモードを標準と�
 
 ### 3.3. Git管理の対象
 
-ユーザー共通の `settings.json`、`CLAUDE.md` および `keybindings.json` をGit管理する。セッション履歴、Auto Memory、認証情報、キャッシュ、ログ、計画ファイル、バックアップなどの実行時データはGit管理しない。`~/.claude.json` もGit管理の対象外とする。
+ユーザー共通の `settings.json`、`CLAUDE.md`、`keybindings.json` および `rules/` をGit管理する。`rules/` 全体が管理対象となるため、機密情報や端末固有の設定は配置しない。
+
+`~/.claude/plugins/` 配下のプラグイン本体やキャッシュ、`~/.claude.json`、セッション履歴、Auto Memory、認証情報、ログ、計画ファイル、バックアップなどはGit管理しない。
 
 自動生成される `.claude/.cc-writes/` はグローバルGit除外設定で管理対象から外す。具体的な除外設定は [リポジトリの.gitignore](../.gitignore) および [グローバルGit除外設定](../.config/git/ignore) を参照する。
 
@@ -168,6 +177,8 @@ kintone-v2ではプロジェクト固有の `CLAUDE.md` と設計・実装規約
 
 プロジェクト内の正式文書は作業ディレクトリ内から参照する。外部の共通規約などへのアクセスは必要なファイル単位で許可し、不要になった許可は削除する。規約・仕様・実装に矛盾がある場合や必要な文書を参照できない場合は、人間に確認する。
 
+図解を使う場面はユーザー共通の `CLAUDE.md` に、対応図種やペイン幅を考慮した出力規則は [termaid.md](../.claude/rules/termaid.md) に定義する。Claude Codeは `~/.claude/rules/` からこのルールを自動で読み込むため、`CLAUDE.md` への明示的なインポートは行わない。
+
 ### 5.2. Auto Memory・コンテキスト
 
 Auto MemoryおよびAuto Compactは有効とする。Auto Memoryは端末ローカルで管理する補助情報であり、正式な開発規約や業務仕様の正本とはしない。機密情報を記録せず、正式文書と矛盾する場合は正式文書を優先する。
@@ -176,9 +187,46 @@ Auto MemoryおよびAuto Compactは有効とする。Auto Memoryは端末ロー�
 
 ### 5.3. MCP・Skills・Plugins
 
-MCP、Skills、Pluginsは機能ごとの必要性とリスクに応じて利用を判断する。現時点では組み込みSkills・標準Pluginsを維持し、追加のカスタムRules、Skills、Hooksは導入しない。
+MCP、Skills、Pluginsは機能ごとの必要性とリスクに応じて利用を判断する。組み込みSkills・標準Pluginsを維持し、サードパーティー製プラグインの導入前には配布元、ソースコードおよび同梱フックが実行する処理を確認する。
 
 MCPの導入時確認ではeaselを有効、computer-useおよびClaude Docsを無効としている。現在の利用可能なツールは必要に応じて `/mcp` で確認する。
+
+### 5.4. termaidによる図解表示
+
+サードパーティー製プラグイン [termaid](https://github.com/fasouto/termaid) をユーザースコープで利用し、Claude Codeの回答に含まれるMermaid図をWezTermのペイン内に表示する。
+
+[settings.json](../.claude/settings.json) の `extraKnownMarketplaces` で配布元を、`enabledPlugins` でプラグインの有効化を管理する。
+
+独自ルールとの重複を避けるため、`TERMAID_SESSION_HINT` を `off` に設定し、`SessionStart` フックによるヒントの出力を抑える。`MessageDisplay` フックによる描画は引き続き有効となる。
+
+#### 導入・復元
+
+`setup.sh` は設定とルールのリンクを作成する。termaid本体のインストール処理は含まない。新しいMacでは、Python 3.9以上が利用できることと、プラグインの導入状態を確認する。描画処理はプラグインに同梱されるため、termaidの単体CLIを別途インストールする必要はない。
+
+```fish
+python3 --version
+claude plugin list --json
+```
+
+`termaid@termaid` が未導入の場合のみ、5.3の確認を行ったうえで以下を実行する。GitHubへのSSH接続のタイムアウトを避けるため、このコマンドに限りHTTPSを使用する。
+
+```fish
+env CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 \
+    claude plugin install termaid --marketplace fasouto/termaid --scope user
+```
+
+復元時に取得するバージョンは固定されない。導入後は `claude plugin list --json` で `termaid@termaid` の `scope` が `user`、`enabled` が `true` であることを確認する。`version` と `installPath` を確認し、導入されたコードをレビューしたソースと照合する。
+
+#### 動作確認
+
+7.2の検証用リポジトリで新しいClaude Codeセッションを開始し、以下を確認する。
+
+1. `/plugin` のMarketplacesでtermaidの自動更新が無効であることを確認する。
+2. `/memory` に `rules/termaid.md` が表示される。
+3. 「Gitの作業ディレクトリ、ステージングエリア、ローカルリポジトリの関係をMermaidのフローチャートで図解してください」と依頼し、図が表示される。
+4. 「先ほどの図のMermaidソースを変更せず、言語指定が `text` のコードブロックで出力してください」と依頼し、ソースを確認できる。
+
+図がペイン幅を超えるとソースのまま表示されることがある。描画されない場合は、ペインを広げるか、短いラベルの縦向きの図で再確認する。
 
 ## 6. 開発ワークフロー
 
@@ -230,9 +278,9 @@ Git運用の共通原則と作業別の参照方針はユーザー共通の [CLA
 
 ### 7.1. メンテナンス
 
-Claude Codeの更新はHomebrew Caskで管理し、開発環境全体の更新手順は [maintenance.md](maintenance.md) に従う。
+Claude Code本体はHomebrew Caskで更新する。termaidはMarketplaceの自動更新を無効にし、変更内容を確認してから手動で更新する。更新手順は [maintenance.md](maintenance.md) に従う。
 
-更新前に公式リリース情報を確認し、更新後はバージョン、設定・開発規約の読み込み、権限・Sandboxの状態および必要な代表動作を確認する。回帰検証の範囲は変更内容とリスクに応じて決める。
+Claude Code本体の更新前に公式リリース情報を確認し、更新後はバージョン、設定・開発規約の読み込み、権限・Sandboxの状態および必要な代表動作を確認する。回帰検証の範囲は変更内容とリスクに応じて決める。
 
 Claude Codeの更新を保留する場合は、一括Cask更新によって意図せず更新しないように注意する。更新対象の選択および個別更新の手順は [maintenance.md](maintenance.md) に従う。
 
@@ -265,6 +313,8 @@ Claude Codeの更新を保留する場合は、一括Cask更新によって意�
 - [Sandboxing](https://code.claude.com/docs/en/sandboxing)
 - [Memory](https://code.claude.com/docs/en/memory)
 - [MCP](https://code.claude.com/docs/en/mcp)
+- [Plugins](https://code.claude.com/docs/en/plugins/install)
+- [Plugin CLI](https://code.claude.com/docs/en/plugins/cli-reference)
 - [Data Usage](https://code.claude.com/docs/en/data-usage)
 - [Environment Variables](https://code.claude.com/docs/en/env-vars)
 - [Claude Code（GitHub）](https://github.com/anthropics/claude-code)

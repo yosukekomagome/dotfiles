@@ -13,7 +13,7 @@ Claude Code の導入・設定・運用については、[Claude Codeの導入�
 **基本方針**
 
 - **設定ファイルの一元管理**：各ツールの設定を dotfiles で Git 管理する。
-- **自動セットアップ**：`setup.sh` からアプリ・開発ツール・プラグインを導入する。
+- **自動セットアップ**：`setup.sh` からアプリ・開発ツールと一部のプラグインを導入する。
 - **バージョン管理**：Neovim と Node.js は mise で完全固定バージョンとして管理する。
 - **プラグイン管理**：プラグイン本体は Git 管理せず、各パッケージマネージャで復元する。
 - **シンプルな構成**：GNU Stow などは使用せず、シンボリックリンクで設定を共有する。
@@ -100,7 +100,9 @@ WezTerm
 ├── .claude/
 │   ├── settings.json
 │   ├── CLAUDE.md
-│   └── keybindings.json
+│   ├── keybindings.json
+│   └── rules/
+│       └── termaid.md
 ├── docs/
 │   ├── claude-code.md
 │   ├── commit-reference.md
@@ -157,18 +159,19 @@ WezTerm
 
 ### シンボリックリンク
 
-ホームディレクトリには、以下の6つのシンボリックリンクを作成する。
+ホームディレクトリには、以下の7つのシンボリックリンクを作成する。
 
 ```text
 ~/.config                  -> ~/dotfiles/.config
 ~/.zprofile                -> ~/dotfiles/.zprofile
 ~/.zshrc                   -> ~/dotfiles/.zshrc
-~/.claude/settings.json     -> ~/dotfiles/.claude/settings.json
-~/.claude/CLAUDE.md         -> ~/dotfiles/.claude/CLAUDE.md
+~/.claude/settings.json    -> ~/dotfiles/.claude/settings.json
+~/.claude/CLAUDE.md        -> ~/dotfiles/.claude/CLAUDE.md
 ~/.claude/keybindings.json -> ~/dotfiles/.claude/keybindings.json
+~/.claude/rules            -> ~/dotfiles/.claude/rules
 ```
 
-`~/.claude/` 自体は実ディレクトリとし、上記3ファイルのみをリンクする。履歴・認証情報・Auto Memory などの実行時データは Git 管理しない。
+`~/.claude/` 自体は実ディレクトリとし、その中に上記3ファイルと `rules/` ディレクトリへのリンクを作成する。履歴・認証情報・Auto Memory などの実行時データは Git 管理しない。
 
 これにより、各ツールの設定は dotfiles 内のファイルを直接参照する。
 
@@ -185,7 +188,7 @@ WezTerm
 - Git が利用できること
 - `~/dotfiles` にリポジトリをクローンすること
 - Homebrew は未インストールを想定
-- 第3章に示した6つのリンク作成先は未作成を想定
+- 第3章に示したリンク作成先は未作成を想定
 - `~/.claude/` は未作成、または既存の実ディレクトリを想定
 
 Git が利用できない場合は、必要に応じて Xcode Command Line Tools を導入する。
@@ -345,6 +348,12 @@ ya pkg install
 
 プラグインを更新する場合は、`package.toml` の変更を Git に反映する。詳細は[Yazi セットアップ手順](docs/yazi-setup.md)を参照する。
 
+### 5.5 Claude Code：termaid
+
+Claude Code の回答に含まれる Mermaid 図を WezTerm 上で表示するため、termaid を使用する。`setup.sh` は設定とルールのリンクを作成するが、termaid 本体のインストールは行わない。
+
+新しい Mac では [termaid の導入・復元手順](docs/claude-code.md#54-termaidによる図解表示) に従って導入状態を確認し、未導入の場合のみ手動でインストールする。更新は [個別アップデート手順](docs/maintenance.md#44-termaidの個別アップデート) に従う。
+
 ---
 
 ## 6. セットアップ後の動作確認
@@ -360,10 +369,10 @@ brew bundle check --no-upgrade --file="$HOME/dotfiles/Brewfile"
 
 ```zsh
 ls -ld ~/.config ~/.zprofile ~/.zshrc
-ls -ld ~/.claude ~/.claude/settings.json ~/.claude/CLAUDE.md ~/.claude/keybindings.json
+ls -ld ~/.claude ~/.claude/settings.json ~/.claude/CLAUDE.md ~/.claude/keybindings.json ~/.claude/rules
 ```
 
-6つのリンクが `~/dotfiles` 内の対応するファイル・ディレクトリを参照し、`~/.claude/` 自体は実ディレクトリであることを確認する。
+第3章に示したすべてのリンクが `~/dotfiles` 内の対応するファイル・ディレクトリを参照し、`~/.claude/` 自体は実ディレクトリであることを確認する。
 
 ### 6.3 mise・Neovim・Node.js
 
@@ -419,7 +428,7 @@ TypeScript・JavaScript・Lua・Markdown などのファイルを開き、LSP �
 claude --version
 ```
 
-作業対象のディレクトリで `claude` を起動し、初回はアカウントにログインする。設定・開発規約の読み込み、権限および Sandbox の状態を確認する。詳細は [Claude Codeの導入・設定・運用](docs/claude-code.md) を参照する。
+作業対象のディレクトリで `claude` を起動し、初回はアカウントにログインする。設定・開発規約・独自ルールの読み込み、権限と Sandbox の状態、termaid による図の表示を確認する。詳細は [Claude Codeの導入・設定・運用](docs/claude-code.md) を参照する。
 
 ### 6.7 commitlint・czg・Git Hooks
 
@@ -495,4 +504,4 @@ zsh ~/dotfiles/setup.sh
 
 セットアップ後、新しいターミナルを起動し、必要なツールとプラグインの動作を確認する。
 
-Claude Code の初回ログインは手動で行う。Tide の外観設定など、個人環境に依存する項目は必要に応じて手動で調整する。
+Claude Code の初回ログインは手動で行い、[5.5 Claude Code：termaid](#55-claude-codetermaid) に従ってプラグインの導入状態を確認する。Tide の外観設定など、個人環境に依存する項目は必要に応じて手動で調整する。

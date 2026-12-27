@@ -31,6 +31,7 @@ macOS上の共通開発環境を継続的に更新し、正常動作を維持す
 | 管理ツール                | 更新対象                                                                       |
 | ------------------------- | ------------------------------------------------------------------------------ |
 | Homebrew                  | Formula・Cask、mise、fish、Tree-sitter CLI、WezTerm、Claude Code、Yazi・Yaなど |
+| Claude Code CLI           | termaid（Claude Codeプラグイン。個別更新は4.4を参照）                          |
 | mise                      | グローバルのNeovim・Node.js（付属npmを含む）                                   |
 | lazy.nvim                 | LazyVim・関連プラグイン、Tree-sitterパーサーのビルド処理                       |
 | Mason                     | Registry、LSPサーバー、Formatterなど                                           |
@@ -54,6 +55,7 @@ macOS本体、業務システム固有のNode.jsバージョン、業務プロ�
 | 対象            | 方針                                                                                                          |
 | --------------- | ------------------------------------------------------------------------------------------------------------- |
 | Homebrew        | Formula・Caskが提供するバージョンを利用                                                                       |
+| termaid         | Marketplaceの自動更新を無効にし、差分を確認して手動更新する。バージョンは固定しない                           |
 | mise            | Neovim・Node.jsを完全固定し、更新時に `--bump` を指定                                                         |
 | npm             | Node.js付属版を利用                                                                                           |
 | LazyVim         | 原則として対象ブランチの最新コミット。LazyVim内部の互換性制約は維持し、個別制約は明確な理由がある場合のみ設定 |
@@ -69,6 +71,8 @@ Git運用の基本方針、コミットメッセージ、コミット粒度な�
 | 管理ファイル                               | 更新時の扱い                               |
 | ------------------------------------------ | ------------------------------------------ |
 | `Brewfile`                                 | 通常の更新では変更しない                   |
+| `.claude/settings.json`                    | 設定を変更した場合のみコミット             |
+| `.claude/rules/termaid.md`                 | 出力規則を変更した場合のみコミット         |
 | `.config/mise/config.toml`                 | バージョン変更時にコミット                 |
 | `.config/nvim/lazy-lock.json`              | プラグイン更新時にコミット                 |
 | `.config/fish/fish_plugins`                | 管理対象の変更時にコミット                 |
@@ -209,6 +213,7 @@ Claude Codeを更新した場合は、検証用リポジトリ `~/develop/worksp
 - [ ] `claude --version` と正常起動・ログイン状態（`/status`）。
 - [ ] ユーザー設定、共通開発規約（`/memory`）、Permission Rules（`/permissions`）、Sandbox（`/sandbox`）の状態。
 - [ ] 変更内容に応じた代表的な読み取り・編集承認・Git更新拒否・ダミー機密ファイルの保護。
+- [ ] ルールの読み込みやフックの動作に影響する変更がある場合は、[termaidの動作確認](claude-code.md#54-termaidによる図解表示)を行う。
 - [ ] 保留していたSandbox内HTTPSの問題を再確認する。
 
 必要に応じて検証用リポジトリの既存テストを利用する。全項目の網羅的な回帰テストを毎回実施する必要はなく、更新内容とリスクに応じて確認範囲を判断する。未解決の問題は成功と扱わず、制限を緩和して回避しない。詳細は [Claude Codeの導入・設定・運用](claude-code.md) を参照する。設定・規約に実際の変更がある場合のみ差分を確認し、Gitに反映する。
@@ -612,6 +617,7 @@ pushが正常終了し、作業ツリーがクリーンで、追跡ブランチ�
 | Homebrew Formula | `brew upgrade --formula fish`                            |
 | WezTerm Nightly  | `brew upgrade --cask --greedy-latest wezterm@nightly`    |
 | Claude Code      | `brew upgrade --cask --greedy-latest claude-code@latest` |
+| termaid          | [4.4の手順](#44-termaidの個別アップデート)に従う         |
 | Neovim           | `mise upgrade --global --bump neovim`                    |
 | Node.js          | `mise upgrade --global --bump node`                      |
 | Neovimプラグイン | `:Lazy update md-render.nvim`                            |
@@ -655,6 +661,62 @@ Claude Codeの個別更新は、更新保留を解除した場合に限り実施
 brew developer off
 brew developer state
 ```
+
+### 4.4 termaidの個別アップデート
+
+週次の一括更新には含めない。Claude Codeの作業セッションを終了し、以下の操作は同じfishセッションで1つずつ実施する。
+
+#### 更新前の確認
+
+```fish
+cd ~/dotfiles
+git status -sb
+claude plugin list --json
+```
+
+`termaid@termaid` の `scope` が `user` であることを確認し、現在の `version` と `installPath` を控える。[Marketplaceの定義](https://github.com/fasouto/termaid/blob/main/.claude-plugin/marketplace.json)で取得先が `fasouto/termaid` の `claude-plugin` ブランチであることを確認する。取得先が変わっている場合は手順を見直す。
+
+更新候補を一時ディレクトリに取得し、コミットとバージョンを控える。`read` の入力時は、それぞれ更新前・更新後の `installPath` の値を引用符なしで貼り付ける。
+
+```fish
+set termaid_review_dir (mktemp -d)
+git clone --depth 1 --branch claude-plugin --single-branch \
+    https://github.com/fasouto/termaid.git "$termaid_review_dir"
+git -C "$termaid_review_dir" rev-parse HEAD
+cat "$termaid_review_dir/.claude-plugin/plugin.json"
+read -P '更新前のinstallPath > ' termaid_before
+diff -ru -x .git -x .in_use "$termaid_before" "$termaid_review_dir"
+echo $status
+```
+
+`diff` の終了ステータスは0が一致、1が差分あり、2以上がエラーを示す。差分がなければ更新を省略し、一時ディレクトリを片付ける。差分がある場合は、特に `hooks/hooks.json` の実行コマンド、呼び出すスクリプト、セッションヒント、外部通信やファイル操作の変更を確認する。確認できない変更やエラーがあれば更新を保留する。
+
+#### アップデート
+
+更新すると判断した場合のみ、termaidのMarketplace情報を更新し、ユーザースコープのプラグインを指定して更新する。各コマンドの結果を確認し、失敗した場合は中断する。
+
+```fish
+env CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 claude plugin marketplace update termaid
+env CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 claude plugin update termaid@termaid --scope user
+```
+
+#### 更新結果・動作確認
+
+レビュー後に配布元のブランチが更新される可能性がある。新しいセッションを開始する前に、更新後の `version` と `installPath` を確認し、取得済みの更新候補と照合する。
+
+```fish
+claude plugin list --json
+read -P '更新後のinstallPath > ' termaid_after
+diff -qr -x .git -x .in_use "$termaid_review_dir" "$termaid_after"
+echo $status
+git diff -- .claude/settings.json .claude/rules/termaid.md
+```
+
+- [ ] バージョンが想定どおりで、照合結果に差分やエラーがない。不一致の場合は利用を保留し、5.8に従う。
+- [ ] 設定に意図しない変更がない。対応図種や構文に変更があれば [termaid.md](../.claude/rules/termaid.md) を見直す。
+- [ ] [Claude Codeの導入・設定・運用の5.4](claude-code.md#54-termaidによる図解表示)に従い、検証用リポジトリで動作確認を行う。
+
+調査が不要になったら `$termaid_review_dir` のパスと内容を確認し、今回作成した一時ディレクトリのみを削除する。
 
 ## 5. 障害対応・復旧方針
 
@@ -726,6 +788,12 @@ npm test
 
 復旧後はcommitlint・czgの起動、Neovimとの連携および共通Git Hookの動作を3.4に従って確認する。検証エラーを回避する目的で検証ルールやGit Hooksを安易に無効化しない。
 
+### 5.8 termaid
+
+更新後に問題が発生した場合は、Claude Codeのバージョン、termaidの更新前後のバージョン、確認したコミットおよび差分をもとに原因を切り分ける。必要に応じて `claude plugin disable termaid@termaid --scope user` で無効化し、`.claude/settings.json` の差分を確認する。
+
+dotfilesから復元できるのは設定とルールであり、旧バージョンのプラグイン本体を再取得できるとは限らない。無効化した場合は原因を解消し、ソースを確認したうえで `claude plugin enable termaid@termaid --scope user` で再有効化する。再導入と動作確認は[termaidの導入・復元手順](claude-code.md#54-termaidによる図解表示)に従う。
+
 ## 6. 関連ドキュメント
 
 ### 6.1 既存ドキュメント
@@ -742,6 +810,7 @@ npm test
 
 - [Homebrew Manual](https://docs.brew.sh/Manpage)
 - [Homebrew Bundle](https://docs.brew.sh/Brew-Bundle-and-Brewfile)
+- [Claude Code Plugin CLI](https://code.claude.com/docs/en/plugins/cli-reference)
 - [mise upgrade](https://mise.jdx.dev/cli/upgrade.html)
 - [mise outdated](https://mise.jdx.dev/cli/outdated.html)
 - [LazyVim](https://www.lazyvim.org/)
