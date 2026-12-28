@@ -1,28 +1,31 @@
 # LazyVim LSP管理の仕組みと使い分け
 
-## 1. 目的・適用範囲
+## 1. 目的
 
-本書は、LazyVim環境におけるLSPの役割と、LazyVim Extras・`lsp.lua`・Masonの関係を、疑問の順を追ったQ&A形式で説明する。
+本書は、LSP・Mason・LazyVim Extrasの関係を理解するための学習用の資料である。疑問の順を追ったQ&A形式で、仕組みと考え方を説明する。
 
-- 対象：標準の `nvim` で起動するLazyVim環境
-- Extrasの選択：`~/.config/nvim/lazyvim.json`
-- LSPの個別設定：`~/.config/nvim/lua/plugins/lsp.lua`
-- LSP本体：`~/.local/share/nvim/mason/`（Git管理外）
+現在の設定内容を記録するものではない。登場するサーバー名や設定は、仕組みを説明するための例である。実際の設定は `lazyvim.json` と `lua/plugins/lsp.lua` を参照する。
 
-記載する設定状況は2026年12月28日時点のものとする。プラグインの更新・復元は[LazyVim プラグイン管理・更新・復元ガイド](lazyvim-plugin-management.md)、Masonの更新は[開発環境メンテナンス手順書](maintenance.md)を参照する。
+## 2. LSPの基本
 
-## 2. LSPと補完の基本
+### Q1. LSPとは何か？
 
-### Q1. `.sh` ファイルで補完候補が出ないのはなぜか？
+**A. エディタと、コードを解析するプログラムがやり取りするための共通の規約。**
 
-**A. Bash用のLSPサーバーが導入されていないため。**
+解析を担うプログラムを**LSPサーバー**、それを利用するエディタ側を**LSPクライアント**と呼ぶ。Neovimはクライアントを内蔵しているが、サーバーは言語ごとに用意する必要がある。
 
-補完には2つの役割が関わる。
+次のような機能は、LSPサーバーの解析結果を利用している。
 
-- **blink.cmp**：候補を集めて表示する補完エンジン
-- **LSPサーバー**：コードを解析し、変数・関数などの候補を提供する
+- 変数や関数の補完
+- 定義や参照へのジャンプ
+- リネーム
+- エラーや警告の表示
 
-blink.cmpが導入済みでも、その言語のLSPサーバーがなければ、コードの解析に基づく候補は出ない。
+### Q2. 補完プラグインがあるのに、LSPも必要なのはなぜか？
+
+**A. 補完プラグインは候補を集めて表示する側で、コードを解析しないため。**
+
+blink.cmpは、複数の情報源から候補を集めて表示する。LSPはその情報源の1つである。
 
 ```mermaid
 flowchart TD
@@ -33,39 +36,60 @@ flowchart TD
     E --> F[補完メニュー]
 ```
 
-LSPがなくても、パス・スニペット・バッファ内の単語は候補になり得る。これらも含めてまったく候補が出ない場合は、LSP以外の原因も調べる。
+LSPがなくても、パスや単語などの候補は出る。「候補は出るが、変数や関数を理解した候補が出ない」場合は、LSPが接続されていない可能性が高い。
 
-### Q2. Bash用のLSPを入れれば、fishも補完できるか？
+### Q3. LSPサーバーは、どのファイルで動くかをどう決めているのか？
 
-**A. できない。fishには専用のLSPサーバーが必要。**
+**A. 拡張子ではなく、Neovimが判定した「ファイルタイプ」で決まる。**
 
-LSPサーバーごとに対象のファイルタイプが決まっている。
+サーバーごとに対象のファイルタイプ（`filetypes`）が設定されており、一致したファイルでだけ接続される。
 
-| サーバー       | 対象ファイルタイプ   | Masonのパッケージ            |
-| ---------- | ----------- | ---------------------- |
-| `bashls`   | `sh`、`bash` | `bash-language-server` |
-| `fish_lsp` | `fish`      | `fish-lsp`             |
+```mermaid
+flowchart TD
+    A[ファイルを開く] --> B[ファイルタイプ判定]
+    B --> C{対象のサーバーは?}
+    C -->|ある| D[LSPが接続]
+    C -->|ない| E[LSPなし]
+```
 
-設定に書くサーバー名とMasonのパッケージ名は、異なる場合がある。
+拡張子とファイルタイプは一致するとは限らない。例えば `.sh` ファイルでも、1行目が `#!/bin/zsh` ならファイルタイプは `zsh` になる。このため、Bash用のサーバーを導入しても接続されない。
 
-### Q3. `<leader>rn` で変数をリネームできないのもLSPがないためか？
+LSPが動かないときは、まず `:set filetype?` でファイルタイプを確認する。
 
-**A. そのとおり。リネームもLSPの機能である。**
+### Q4. リネームのキーを押しても反応しないのはなぜか？
 
-`lsp.lua` では `<leader>rn` に `has = "rename"` を指定している。このため、リネームに対応したLSPが接続されたバッファでのみキーが有効になる。
+**A. リネームに対応したLSPが、そのファイルに接続されていないため。**
 
-`bashls` と `fish_lsp` はどちらもリネームに対応するが、次の点に注意する。
+LazyVimでは、LSP用のキーマップに `has = "rename"` のような条件を付けられる。条件に合うサーバーが接続されるまで、キー自体が割り当てられない。
 
-- **Bash**：同名の変数が複数の関数にある場合は、リネーム後に差分を確認する。
-- **fish**：グローバルなシンボルのリネーム対象は、既定ではfishの設定ディレクトリ内に限られる。
+```lua
+{ "<leader>rn", vim.lsp.buf.rename, desc = "Rename", has = "rename" }
+```
+
+キーの設定を疑う前に、LSPの接続状態を確認する。
 
 ## 3. Extras・lsp.lua・Masonの関係
 
-### Q4. `lsp.lua` に記載がないのに、JS/TSのLSPが動くのはなぜか？
+### Q5. それぞれ何を担当しているのか？
 
-**A. LazyVim Extrasの `lang.typescript` が `vtsls` を設定しているため。**
+**A. 「何を使うかを決める側」と「それを用意する側」に分かれている。**
 
-「Masonでインストールしているから」ではない。Extras、LazyVim本体の標準設定、`lsp.lua` の内容が1つの `servers` に統合され、その結果に基づいてMasonがLSP本体を導入する。
+| 要素            | 役割                                          | 例えるなら     |
+| --------------- | --------------------------------------------- | -------------- |
+| LazyVim標準設定 | 最初から有効な設定                            | 基本セット     |
+| Extras          | LazyVimが保守する、言語や機能ごとの既製の設定 | 追加パック     |
+| `lsp.lua`       | 自分で決めた追加・変更                        | 個別注文       |
+| nvim-lspconfig  | 各サーバーの起動方法や対象などの基本定義      | 製品カタログ   |
+| Mason           | LSPサーバーやFormatterなどの本体を導入        | 調達担当       |
+| mason-lspconfig | サーバー名とMasonのパッケージ名を対応付ける   | 調達の取り次ぎ |
+
+`lsp.lua` というファイル名に特別な意味はない。`lua/plugins/` 内のファイルはすべて読み込まれ、LSPの設定をまとめるためにこの名前を使っているだけである。
+
+### Q6. `lsp.lua` に書いていない言語のLSPが動くのはなぜか？
+
+**A. 標準設定やExtrasで宣言されているため。**
+
+LazyVimは、標準設定・Extras・自分の設定に書かれた `servers` を1つに統合する。Masonはその結果に従って本体を導入する。
 
 ```mermaid
 flowchart TD
@@ -76,84 +100,35 @@ flowchart TD
     E --> F[対象ファイルで起動]
 ```
 
-各サーバーの設定元は次のとおり。
+例えばJS/TS用の `vtsls` は、Extrasの `lang.typescript` で宣言されている。「Masonに入っているから動く」のではなく、「宣言されているからMasonが導入し、動く」という順序である。
 
-| 対象     | サーバー   | 設定元                   |
-| -------- | ---------- | ------------------------ |
-| JS / TS  | `vtsls`    | Extras `lang.typescript` |
-| ESLint   | `eslint`   | Extras `linting.eslint`  |
-| JSON     | `jsonls`   | Extras `lang.json`       |
-| YAML     | `yamlls`   | Extras `lang.yaml`       |
-| TOML     | `taplo`    | Extras `lang.toml`       |
-| Lua      | `lua_ls`   | LazyVim本体の標準設定    |
-| Markdown | `marksman` | `lsp.lua`                |
+### Q7. Extrasと `lsp.lua` に分かれているのは、二重管理ではないか？
 
-### Q5. ExtrasにないものだけをLSPの個別設定として `lsp.lua` に書くのか？
+**A. 同じ内容を2か所に書くのではなく、既製の設定と自分の差分を分けている。**
 
-**A. それが主な用途だが、ほかに2つの用途がある。**
-
-| やりたいこと                      | 書く場所                |
-| --------------------------------- | ----------------------- |
-| 言語サポートをまとめて導入する    | Extras（`:LazyExtras`） |
-| ExtrasにないLSPを追加する         | `lsp.lua`               |
-| Extrasは使わず、LSPだけを導入する | `lsp.lua`               |
-| Extrasや標準設定の一部を変更する  | `lsp.lua` に差分のみ    |
-
-`marksman` はLSPだけを導入している例である。Extrasの `lang.markdown` にも含まれるが、そちらを有効にすると、プレビューやlintなどの機能も追加される。
-
-BashとfishのLSPを追加する場合は、`lsp.lua` の `servers` に次のように記述する。
-
-```lua
-servers = {
-  -- Bash LSP
-  bashls = {},
-
-  -- fish LSP
-  fish_lsp = {},
-},
-```
-
-`bashls` はExtrasの `util.dot` にも含まれるが、`shellcheck` やTree-sitterの設定なども加わる。`fish_lsp` を設定するExtrasはない。
-
-### Q6. `:Mason` から手動でインストールするだけではだめか？
-
-**A. 動作はするが、推奨しない。**
-
-LazyVimは、Masonで導入済みの対応サーバーを自動で有効にする。ただし、手動でインストールした事実はdotfilesに残らないため、別のMacで同じ環境を再現できない。
-
-使用するサーバーはExtrasまたは `lsp.lua` で宣言し、`:Mason` は状態確認と更新に使う。
-
-## 4. 管理方針
-
-### Q7. Extrasと `lsp.lua` に分かれているのは二重管理ではないか？
-
-**A. 設定場所は2つあるが、同じ内容を重複して管理しているわけではない。**
-
-| 要素      | 役割                          | 保守する人 |
-| --------- | ----------------------------- | ---------- |
-| Extras    | 言語ごとの既製の設定          | LazyVim    |
-| `lsp.lua` | 自分で決めた追加・変更        | 自分       |
-| Mason     | 統合結果に基づくLSP本体の導入 | －         |
-
-Masonは設定場所ではなく、インストーラーである。
+Extrasの設定はLazyVimが更新する。自分で管理するのは、`lsp.lua` に書いた差分だけでよい。同じ項目を両方に書いた場合は、自分の設定が優先される。
 
 ### Q8. すべてを `lsp.lua` で管理できるか？
 
-**A. 可能だが、推奨しない。**
+**A. 可能だが、利点は少ない。**
 
-Extrasにはサーバー名以外の設定も含まれる。
+Extrasには、サーバー名以外の設定も含まれる。例えば `lang.typescript` には、サーバーの詳細設定や専用キーマップも含まれる。
 
-- **`lang.typescript`**：`vtsls` の詳細設定、専用キーマップ、独自の処理など
-- **`lang.json`**：SchemaStoreと連携したスキーマの設定
-- **`linting.eslint`**：作業ディレクトリやフォーマットの設定
+Extrasを使わない場合は、必要な設定を自分で書き写し、LazyVimの変更にも自分で追従することになる。
 
-Extrasを外すと、必要な設定を自分で書き写し、LazyVimの変更にも自分で追従することになる。`lang.toml` のように簡単に移せるものもあるが、一部だけ移すと管理方針が不統一になる。
+### Q9. `:Mason` から手動で導入するだけではだめか？
 
-### Q9. LazyVimでのベストプラクティスは？
+**A. 動作はするが、設定として残らない。**
 
-**A. Extrasを土台とし、不足分と変更点だけを `lua/plugins/` に書く。**
+LazyVimでは、Masonで手動導入したサーバーも、対応するものは自動で有効になる。しかし、何を導入したかは設定ファイルに残らないため、別の環境で再現できない。
 
-新しい言語のLSPが必要になったときは、次の流れで判断する。
+使うサーバーは設定ファイルで宣言し、`:Mason` は状態の確認や更新に使う。
+
+## 4. 使い分けの考え方
+
+### Q10. 新しい言語のLSPは、どこに追加すればよいか？
+
+**A. まずExtrasを探し、なければ `lsp.lua` に書く。**
 
 ```mermaid
 flowchart TD
@@ -169,33 +144,106 @@ flowchart TD
     E --> H
 ```
 
-## 5. 追加後の確認
+| 状況                          | 書く場所                |
+| ----------------------------- | ----------------------- |
+| Extrasがあり、内容も適切      | Extras（`:LazyExtras`） |
+| Extrasの一部だけ変えたい      | `lsp.lua` に差分のみ    |
+| Extrasはあるが、LSPだけ欲しい | `lsp.lua`               |
+| Extrasがない                  | `lsp.lua`               |
 
-1. Neovimを再起動し、対象のファイルを開く。
-2. `:Mason` でLSP本体がインストールされたことを確認する。
-3. `:checkhealth vim.lsp` でサーバーが接続されていることを確認する。
-4. 補完と `<leader>rn` によるリネームを確認する。
+追加するだけなら、`servers` にサーバー名を書けばよい。
 
-補完候補がまったく出ない場合は、対象のファイルを開いた状態で次を実行し、ファイルタイプと補完ソースの状態を確認する。
-
-```vim
-:set filetype?
-:BlinkCmp status
+```lua
+return {
+  {
+    "neovim/nvim-lspconfig",
+    opts = {
+      servers = {
+        fish_lsp = {},
+      },
+    },
+  },
+}
 ```
+
+サーバー名はnvim-lspconfigでの名前を使う。`bashls` と `bash-language-server` のように、Masonのパッケージ名とは異なる場合がある。
+
+### Q11. Extrasが過剰かどうかは、どう判断するか？
+
+**A. 名前ではなく、中身を見て判断する。**
+
+ExtrasはLSP以外に、Linter・Formatter・Tree-sitterのパーサー・関連プラグインなどを追加することがある。ソースを読み、次の点を確認する。
+
+- 何が追加されるか
+- その中に不要なもの、既存の設定と競合するものがあるか
+- 条件付きの設定が、自分の環境で有効になるか
+
+項目が多く見えても、条件に合わず有効にならないものもある。
+
+### Q12. その言語専用のLSPがない、または複数ある場合はどう選ぶか？
+
+**A. 対象言語への公式対応を優先し、実際のファイルのコピーで試す。**
+
+似た言語用のサーバーに、`filetypes` で別の言語を追加する方法もある。ただし、その言語固有の構文は正しく解析されるとは限らない。
+
+例えば、Bash用のサーバーをzshで使うと、簡単な変数のリネームは成功しても、zsh固有の構文では一部の箇所が漏れることがある。エラーにならず一部だけ書き換わるため、気づきにくい。
+
+比較するときは、次の点を確認する。
+
+- 補完が期待どおりに出るか
+- リネームで、すべての出現箇所が対象になるか
+- 正しいコードに誤った警告が出ないか
+- 保存時にファイルが意図せず書き換わらないか
+
+複数のサーバーを併用する場合は、`filetypes` で担当を分け、同じファイルへの重複した接続を避ける。
+
+### Q13. LSPを追加しただけで、保存時にファイルが整形されるのはなぜか？
+
+**A. LSPサーバーが整形機能も持っている場合があるため。**
+
+LazyVimは保存時に自動整形を行う。専用のFormatterが設定されていないファイルでは、LSPの整形機能が使われる。
+
+整形が不要な場合は、接続時にそのサーバーの整形機能だけを無効にできる。補完やリネームには影響しない。
+
+```lua
+server_name = {
+  on_attach = function(client)
+    client.server_capabilities.documentFormattingProvider = false
+    client.server_capabilities.documentRangeFormattingProvider = false
+  end,
+},
+```
+
+## 5. 動かないときの調べ方
+
+表の上から順に確認すると、原因を絞り込みやすい。
+
+| 確認すること                 | 方法                   | 問題がある場合               |
+| ---------------------------- | ---------------------- | ---------------------------- |
+| ファイルタイプは想定どおりか | `:set filetype?`       | 1行目や拡張子を確認          |
+| 本体は導入されているか       | `:Mason`               | 宣言の有無、サーバー名を確認 |
+| サーバーは接続されているか   | `:checkhealth vim.lsp` | `filetypes` を確認           |
+| 補完の情報源は有効か         | `:BlinkCmp status`     | blink.cmpの設定を確認        |
 
 ## 6. まとめ
 
-- **補完とリネームにはLSPが必要。** blink.cmpは候補を表示する側で、コードの解析はLSPサーバーが担う。
-- **LSPサーバーは言語ごとに必要。** Bashは `bashls`、fishは `fish_lsp` を使用する。
-- **設定は1つに統合される。** LazyVim標準設定、Extras、`lsp.lua` の `servers` を合わせた結果が使われる。
-- **Masonはインストーラー。** 何を使うかはExtrasまたは `lsp.lua` で宣言する。
-- **Extrasを土台にする。** `lsp.lua` には不足分と変更点だけを書く。
-- **手動インストールに頼らない。** 設定をdotfilesに残し、別のMacでも再現できるようにする。
+- **LSPはコードを解析する側、補完プラグインは表示する側。** リネームや定義ジャンプもLSPの機能である。
+- **接続の可否はファイルタイプで決まる。** 拡張子だけで判断しない。
+- **宣言が先、導入は後。** Extrasや `lsp.lua` で宣言したものを、Masonが導入する。
+- **Extrasは既製品、`lsp.lua` は差分。** 二重管理ではなく、役割の分担である。
+- **Extrasを土台にし、足りない分だけを自分で書く。** 採用前に中身を確認する。
+- **LSPは補完以外の機能も持ち込む。** 警告や保存時の整形への影響も確認する。
 
 ## 7. 参考資料
 
 - [LazyVim 公式：Extras](https://www.lazyvim.org/extras)
 - [LazyVim 公式：LSP](https://www.lazyvim.org/plugins/lsp)
-- [bash-language-server](https://github.com/bash-lsp/bash-language-server)
-- [fish-lsp](https://github.com/ndonfris/fish-lsp)
+- [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig)
 - [mason.nvim](https://github.com/mason-org/mason.nvim)
+- [mason-lspconfig.nvim](https://github.com/mason-org/mason-lspconfig.nvim)
+- [blink.cmp](https://github.com/Saghen/blink.cmp)
+
+関連文書：
+
+- [LazyVim プラグイン管理・更新・復元ガイド](lazyvim-plugin-management.md)
+- [開発環境メンテナンス手順書](maintenance.md)
