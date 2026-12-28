@@ -40,6 +40,19 @@ return {
         -- Markdown LSP
         marksman = {},
 
+        -- fish LSP
+        fish_lsp = {},
+
+        -- zsh LSP
+        shuck = {
+          filetypes = { "zsh" }, -- sh・bashはbashlsが担当
+          -- 保存時の自動整形による意図しない書き換えを防ぐ
+          on_attach = function(client)
+            client.server_capabilities.documentFormattingProvider = false
+            client.server_capabilities.documentRangeFormattingProvider = false
+          end,
+        },
+
         ["*"] = {
           keys = {
             -- 定義、実装、参照ジャンプをlspsagaで実行する場合の設定
