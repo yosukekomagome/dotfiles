@@ -288,7 +288,7 @@ Neovim のプラグインは lazy.nvim で管理する。
 
 LSP サーバーや Formatter は Mason、構文解析パーサーは Tree-sitter 側で管理する。
 
-導入対象は LazyVim の標準設定、Extras、および独自設定で管理する。
+導入対象は LazyVim の標準設定、Extras、および独自設定で管理する。LSP の設定の仕組みと使い分けは[LazyVim LSP管理の仕組みと使い分け](docs/lazyvim-lsp-management.md)を参照する。
 
 `setup.sh` には Mason パッケージや Tree-sitter パーサーを個別に列挙しない。
 
