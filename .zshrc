@@ -3,5 +3,5 @@ alias debugchrom='/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome
 
 # 起動時にログインシェルをFishにする
 if [[ -o interactive ]]; then
-    exec fish
+  exec fish
 fi
