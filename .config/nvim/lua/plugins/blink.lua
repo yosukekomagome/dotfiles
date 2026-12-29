@@ -18,8 +18,6 @@ return {
       keymap = {
         ["<C-j>"] = { "select_next", "fallback" },
         ["<C-k>"] = { "select_prev", "fallback" },
-        ["<Tab>"] = { "accept", "snippet_forward", "fallback" },
-        ["<CR>"] = { "fallback" },
       },
 
       -- コマンドライン補完時のキーバインド
@@ -28,7 +26,6 @@ return {
           preset = "cmdline",
           ["<C-j>"] = { "select_next", "fallback" },
           ["<C-k>"] = { "select_prev", "fallback" },
-          ["<Tab>"] = { "select_and_accept", "fallback" },
           ["<CR>"] = { "accept_and_enter", "fallback" },
         },
       },
