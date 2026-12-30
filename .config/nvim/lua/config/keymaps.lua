@@ -8,7 +8,8 @@ vim.keymap.set("i", "ｊｊ", "<ESC>", { desc = "Exit Insert Mode" })
 vim.keymap.set("i", "っｊ", "<ESC>", { desc = "Exit Insert Mode" })
 
 -- Select All (ノーマルモードとビジュアルモードの両方に対応)
-vim.keymap.set({ "n", "x" }, "<C-a>", "<Esc>ggVG", { desc = "Select All" })
+-- Snacks.scrollがggとVの間に割り込まないよう、normal!で一括実行する
+vim.keymap.set({ "n", "x" }, "<C-a>", "<Esc><Cmd>normal! ggVG<CR>", { desc = "Select All" })
 
 -- Split Window
 vim.keymap.set("n", "ss", "<Cmd>split<CR>", { desc = "Split Window Horizontally" })
