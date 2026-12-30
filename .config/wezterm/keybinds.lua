@@ -70,15 +70,14 @@ key_tables.resize_pane = {
 	{ key = "DownArrow", action = action.AdjustPaneSize({ "Down", 1 }) },
 	{ key = "UpArrow", action = action.AdjustPaneSize({ "Up", 1 }) },
 	{ key = "Escape", action = "PopKeyTable" }, -- モード終了
+	{ key = "[", mods = "CTRL", action = "PopKeyTable" }, -- モード終了
 	{ key = "Enter", action = "PopKeyTable" }, -- モード終了
 }
 
--- search_mode終了、検索パターンクリア
-table.insert(key_tables.search_mode, {
-	key = "Escape",
-	mods = "NONE",
-	action = action.Multiple({ action.CopyMode("ClearPattern"), action.CopyMode("Close") }),
-})
+-- search_mode終了、検索パターンクリア（Vimと同様にEscとCtrl+[の両方で終了）
+local exit_search_mode = action.Multiple({ action.CopyMode("ClearPattern"), action.CopyMode("Close") })
+table.insert(key_tables.search_mode, { key = "Escape", mods = "NONE", action = exit_search_mode })
+table.insert(key_tables.search_mode, { key = "[", mods = "CTRL", action = exit_search_mode })
 
 -- ヤンクしたらcopy_mode終了、検索パターンクリア
 table.insert(key_tables.copy_mode, {
@@ -92,16 +91,14 @@ table.insert(key_tables.copy_mode, {
 	}),
 })
 
--- ヤンクせずcopy_mode終了、検索パターンクリア
-table.insert(key_tables.copy_mode, {
-	key = "Escape",
-	mods = "NONE",
-	action = action.Multiple({
-		action.CopyMode("ClearPattern"),
-		action.ScrollToBottom,
-		action.CopyMode("Close"),
-	}),
+-- ヤンクせずcopy_mode終了、検索パターンクリア（Vimと同様にEscとCtrl+[の両方で終了）
+local exit_copy_mode = action.Multiple({
+	action.CopyMode("ClearPattern"),
+	action.ScrollToBottom,
+	action.CopyMode("Close"),
 })
+table.insert(key_tables.copy_mode, { key = "Escape", mods = "NONE", action = exit_copy_mode })
+table.insert(key_tables.copy_mode, { key = "[", mods = "CTRL", action = exit_copy_mode })
 
 return {
 	keys = keys,
