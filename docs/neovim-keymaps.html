@@ -1,0 +1,1833 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Neovim 操作メモ</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f7f8f6;
+        --paper: #fff;
+        --muted: #536563;
+        --ink: #172e30;
+        --rule: #dce5e2;
+        --accent: #006656;
+        --tint: #e0f3ec;
+        --key: #ecf4f2;
+        --rim: #cddfd9;
+        --type: #1e514d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --bg: #11181d;
+          --paper: #182328;
+          --muted: #a5b7bd;
+          --ink: #e2eeef;
+          --rule: #2e4149;
+          --accent: #78dfbe;
+          --tint: #173a37;
+          --key: #28363a;
+          --rim: #405057;
+          --type: #fadd9c;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-padding-top: 82px;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--bg);
+        font:
+          15px/1.85 -apple-system,
+          BlinkMacSystemFont,
+          "Hiragino Sans",
+          "Noto Sans CJK JP",
+          sans-serif;
+      }
+      header {
+        background: var(--paper);
+        border-bottom: 1px solid var(--rule);
+        position: sticky;
+        top: 0;
+        z-index: 5;
+      }
+      .bar,
+      .grid {
+        max-width: 1240px;
+        margin: auto;
+        padding: 0 32px;
+        display: grid;
+        grid-template-columns: 225px minmax(0, 1fr);
+        gap: 38px;
+      }
+      .bar {
+        min-height: 72px;
+        align-items: center;
+      }
+      h1 {
+        font-size: 19px;
+        letter-spacing: -0.02em;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      h1 i {
+        display: inline-grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: #006656;
+        color: #e5fff6;
+        font: 700 17px monospace;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        position: relative;
+        max-width: 540px;
+      }
+      input {
+        width: 100%;
+        font: inherit;
+        font-size: 14px;
+        background: var(--bg);
+        border: 1px solid var(--rule);
+        color: inherit;
+        border-radius: 9px;
+        padding: 9px 46px 9px 38px;
+      }
+      input:focus {
+        outline: 2px solid var(--accent);
+      }
+      svg {
+        position: absolute;
+        left: 12px;
+        color: var(--muted);
+      }
+      kbd {
+        position: absolute;
+        right: 10px;
+        color: var(--muted);
+        border: 1px solid var(--rule);
+        padding: 0 6px;
+        border-radius: 4px;
+        background: var(--paper);
+        font: 13px/21px monospace;
+      }
+      nav {
+        position: sticky;
+        top: 98px;
+        align-self: start;
+        max-height: calc(100vh - 118px);
+        overflow: auto;
+      }
+      nav a {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        color: var(--muted);
+        font-weight: 500;
+        text-decoration: none;
+        padding: 8px 12px;
+        border-radius: 7px;
+        font-size: 14px;
+      }
+      nav a:hover,
+      nav a.active {
+        color: var(--accent);
+        background: var(--tint);
+      }
+      nav span,
+      h2 b {
+        font:
+          600 13px ui-monospace,
+          Menlo,
+          monospace;
+        color: var(--accent);
+      }
+      nav small {
+        display: block;
+        letter-spacing: 0.16em;
+        font-weight: 700;
+        color: var(--muted);
+        margin: 4px 0 14px 12px;
+      }
+      main {
+        min-width: 0;
+        padding: 27px 0 25vh;
+      }
+      section {
+        padding: 0 0 32px;
+      }
+      section + section {
+        border-top: 1px solid var(--rule);
+        padding-top: 30px;
+      }
+      h2 {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        font-size: 23px;
+        line-height: 1.45;
+        margin: 0 0 14px;
+        letter-spacing: 0.01em;
+      }
+      h2 b {
+        padding: 6px 9px;
+        background: var(--tint);
+        border-radius: 6px;
+      }
+      h3 {
+        font-size: 17px;
+        margin: 24px 0 12px;
+      }
+      p,
+      ul {
+        margin: 12px 0;
+        color: var(--muted);
+      }
+      ul {
+        padding-left: 1.5em;
+      }
+      li {
+        margin: 7px 0;
+      }
+      li::marker {
+        color: var(--accent);
+      }
+      table {
+        width: 100%;
+        border-spacing: 0;
+        border: 1px solid var(--rule);
+        border-radius: 11px;
+        overflow: hidden;
+        background: var(--paper);
+        margin: 16px 0 8px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 17px;
+        vertical-align: middle;
+      }
+      th {
+        background: var(--key);
+        font-size: 13px;
+        color: var(--muted);
+      }
+      td {
+        border-top: 1px solid var(--rule);
+      }
+      td:first-child {
+        width: 33%;
+      }
+      tr:hover td {
+        background: var(--tint);
+      }
+      code {
+        font:
+          600 0.9em/1.9 ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+        word-break: normal;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        display: inline-block;
+        max-width: 100%;
+        vertical-align: baseline;
+        border: 1px solid var(--rim);
+        border-bottom-width: 2px;
+        background: var(--key);
+        border-radius: 5px;
+        padding: 0 6px;
+        color: var(--type);
+        line-height: 1.62;
+      }
+      p,
+      td,
+      li {
+        overflow-wrap: anywhere;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 880px) {
+        .bar,
+        .grid {
+          padding: 0 16px;
+          gap: 12px;
+        }
+        .bar {
+          grid-template-columns: auto minmax(0, 1fr);
+        }
+        .grid {
+          display: block;
+        }
+        nav {
+          position: static;
+          display: flex;
+          overflow: auto;
+          padding-top: 14px;
+        }
+        nav a {
+          white-space: nowrap;
+          gap: 7px;
+        }
+        nav small {
+          display: none;
+        }
+        main {
+          padding-top: 18px;
+        }
+        td,
+        th {
+          padding: 9px 10px;
+        }
+        body {
+          font-size: 14px;
+        }
+        h2 {
+          font-size: 20px;
+        }
+        table {
+          table-layout: fixed;
+        }
+        th:first-child {
+          width: 36%;
+        }
+      }
+      @media (max-width: 570px) {
+        .bar {
+          display: block;
+          padding: 10px 16px;
+        }
+        h1 {
+          font-size: 16px;
+          margin-bottom: 8px;
+        }
+        h1 i {
+          height: 24px;
+          width: 24px;
+        }
+        html {
+          scroll-padding-top: 112px;
+        }
+        td,
+        th {
+          padding: 8px;
+        }
+        code {
+          padding: 0 4px;
+        }
+      }
+      @media print {
+        header,
+        nav {
+          display: none;
+        }
+        .grid {
+          display: block;
+          padding: 0;
+        }
+        main {
+          padding: 0;
+        }
+        tr,
+        h2,
+        h3 {
+          break-inside: avoid;
+        }
+        h2,
+        h3 {
+          break-after: avoid;
+        }
+        body {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <h1><i aria-hidden="true">;K</i>Neovim 操作メモ</h1>
+        <label>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+            fill="none"
+          >
+            <circle cx="10" cy="10" r="7" />
+            <path d="m15 15 6 6" />
+          </svg>
+          <input
+            type="search"
+            placeholder="キーや操作を検索　例  ]f、補完、分割"
+            aria-label="キーや操作を検索"
+          /><kbd>/</kbd>
+        </label>
+      </div>
+    </header>
+    <div class="grid">
+      <nav aria-label="目次">
+        <small>目次</small>
+        <a href="#s00"><span>00</span>よく使う操作</a>
+        <a href="#s01"><span>01</span>Git 差分と履歴</a>
+        <a href="#s02"><span>02</span>補完とスニペット</a>
+        <a href="#s03"><span>03</span>Snacks Picker</a>
+        <a href="#s04"><span>04</span>Telescope</a>
+        <a href="#s05"><span>05</span>LSP と TypeScript</a>
+        <a href="#s06"><span>06</span>Markdown</a>
+        <a href="#s07"><span>07</span>ウィンドウとタブ</a>
+        <a href="#s08"><span>08</span>編集と囲み文字</a>
+        <a href="#s09"><span>09</span>ターミナル</a>
+        <a href="#s10"><span>10</span>キーの調べ方</a>
+        <a href="#s11"><span>11</span>AI への追記依頼</a>
+      </nav>
+      <main>
+        <!-- 追記前に第11章（#s11）の掲載対象・書式・確認方法を参照する。 -->
+        <p role="status" hidden></p>
+
+        <section id="s00">
+          <h2><b>00</b>よく使う操作</h2>
+          <p>
+            <code>Space</code> はリーダーキー。<code>Space di</code> は Space →
+            d → i の順に押す。
+            指定がなければノーマルモード。大文字と小文字は区別する。
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>したいこと</th>
+                <th>最短操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>このメモをブラウザで開く</td>
+                <td>
+                  ノーマルモードで <code>;K</code>。ブラウザでは
+                  <code>/</code> で検索、<code>Esc</code> で解除
+                </td>
+              </tr>
+              <tr>
+                <td>変更ファイルを順にレビュー</td>
+                <td>
+                  <code>Space di</code> → <code>]f</code> で次のファイル →
+                  <code>]c</code> で次の差分
+                </td>
+              </tr>
+              <tr>
+                <td>補完を断って入力を続ける</td>
+                <td>
+                  <code>con</code> → <code>Ctrl+e</code> で文字を残す。改行は
+                  <code>Enter</code>
+                </td>
+              </tr>
+              <tr>
+                <td>定義と参照を見比べる</td>
+                <td>
+                  <code>gd</code> → 結果を選ぶ → <code>sv</code> で左右に並べる
+                </td>
+              </tr>
+              <tr>
+                <td>ファイルを隣に開く</td>
+                <td><code>;e</code> → 対象を選ぶ → <code>sv</code></td>
+              </tr>
+              <tr>
+                <td>キーの割り当てを探す</td>
+                <td>
+                  <code>;k</code> で検索。現在のバッファ固有の一覧は
+                  <code>:nmap &lt;buffer&gt;</code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="s01">
+          <h2><b>01</b>Git 差分のレビューと変更履歴</h2>
+          <p>
+            <code>Space di</code> で Gitsigns の
+            <code>diff HEAD</code> を開く。HEAD と作業ツリーを比較する。
+            保存済みの変更を、ファイル一覧と差分本文で確認する。
+          </p>
+          <h3 id="ファイル一覧にカーソルがあるとき">
+            ファイル一覧にカーソルがあるとき
+          </h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>g?</code></td>
+                <td>この画面のヘルプ。<code>Esc</code> でヘルプだけ閉じる</td>
+              </tr>
+              <tr>
+                <td><code>Enter</code></td>
+                <td>ファイルを開く。ディレクトリは展開・折りたたみ</td>
+              </tr>
+              <tr>
+                <td><code>Shift+Enter</code></td>
+                <td>選択したファイルを表示し、一覧に残る</td>
+              </tr>
+              <tr>
+                <td><code>[f</code> / <code>]f</code></td>
+                <td>前 / 次のファイル。<code>3]f</code> で3件先へ</td>
+              </tr>
+              <tr>
+                <td><code>gu</code></td>
+                <td>左右分割と統合表示を切り替える</td>
+              </tr>
+              <tr>
+                <td><code>o</code> / <code>O</code></td>
+                <td>比較先 / 比較元のファイルを別タブで開く</td>
+              </tr>
+              <tr>
+                <td><code>s</code> / <code>u</code></td>
+                <td>対象のファイルやディレクトリをステージ / 解除</td>
+              </tr>
+              <tr>
+                <td><code>Space</code></td>
+                <td>ステージ状態を切り替える</td>
+              </tr>
+              <tr>
+                <td><code>q</code></td>
+                <td>差分ビューを閉じる</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3 id="差分本文にカーソルがあるとき">
+            差分本文にカーソルがあるとき
+          </h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>[c</code> / <code>]c</code></td>
+                <td>前 / 次の変更箇所へ移動</td>
+              </tr>
+              <tr>
+                <td><code>[f</code> / <code>]f</code></td>
+                <td>前 / 次のファイルへ移動</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            左右分割の <code>[c</code>・<code>]c</code> は Neovim
+            組み込み。<code>;k</code> に出なくても使える。<code>[f</code>・<code
+              >]f</code
+            >
+            は Gitsigns が一時的に割り当てる。ヘルプの
+            <code>g?</code> はファイル一覧側で押す。
+          </p>
+          <h3 id="通常の編集画面で変更のかたまりhunkを扱う">
+            通常の編集画面で変更のかたまり（hunk）を扱う
+          </h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>[h</code> / <code>]h</code></td>
+                <td>
+                  前 / 次の hunk へ。左右分割の差分では <code>[c</code> /
+                  <code>]c</code> に相当
+                </td>
+              </tr>
+              <tr>
+                <td><code>Space ghp</code></td>
+                <td>現在の hunk をその場でプレビュー</td>
+              </tr>
+              <tr>
+                <td><code>Space ghs</code></td>
+                <td>現在の hunk または選択範囲をステージ / 解除</td>
+              </tr>
+              <tr>
+                <td><code>Space ghd</code></td>
+                <td>現在のファイルだけを比較</td>
+              </tr>
+              <tr>
+                <td><code>Space gg</code> / <code>Space gG</code></td>
+                <td>LazyGit を Git ルート / 作業ディレクトリで開く</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3 id="git-blame">Git Blame と変更履歴を使い分ける</h3>
+          <p>
+            この行を最後に変更した人とコミットメッセージを確認するなら
+            <code>Space ghb</code>。それ以前の修正も追うなら
+            <code>Space gb</code>。
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>確認できること</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Space ghb</code></td>
+                <td>
+                  現在行を最後に変更したコミットの詳細を表示。変更者・日時・メッセージ・差分を確認。もう一度押すと詳細にフォーカス
+                </td>
+              </tr>
+              <tr>
+                <td><code>Space ghB</code></td>
+                <td>
+                  ファイル全体の各行を最後に変更した人とコミットを左側に表示。コードと連動してスクロール
+                </td>
+              </tr>
+              <tr>
+                <td><code>Space gb</code></td>
+                <td>
+                  現在行の変更履歴を Snacks Picker でさかのぼる（<code
+                    >git log -L</code
+                  >）
+                </td>
+              </tr>
+              <tr>
+                <td><code>Space gf</code></td>
+                <td>現在のファイルのコミット履歴を Snacks Picker で確認</td>
+              </tr>
+              <tr>
+                <td><code>Space gl</code></td>
+                <td>リポジトリのコミット履歴を Snacks Picker で確認</td>
+              </tr>
+              <tr>
+                <td><code>:Gitsigns toggle_current_line_blame</code></td>
+                <td>
+                  編集中の行末に変更者を表示する。同じコマンドで非表示に戻す
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            <strong
+              >Git 履歴を読むだけなら <code>Enter</code> を押さない。</strong
+            >
+            <code>Ctrl+j</code> /
+            <code>Ctrl+k</code> で選び、プレビューを読んだら入力モードで
+            <code>Ctrl+c</code>。<code>Space gb</code>・<code>Space gf</code>
+            での
+            <code>Enter</code>
+            は、選んだコミットの内容でファイル全体を上書きし、その内容をステージする。<code
+              >Space gl</code
+            >
+            では選んだコミットに切り替わる。
+          </p>
+          <h3 id="git-blame-window">
+            Git Blame の一覧にカーソルがあるとき（Space ghB）
+          </h3>
+          <p>
+            <code>Space ghB</code> → 左の一覧で気になる行へ →
+            <code>D</code>
+            で同じコミットに含まれる別のファイルの変更も確認する。
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>Gitsigns の Blame 一覧での操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Enter</code></td>
+                <td>
+                  操作メニューを開く。メニュー表示中は
+                  <code>Alt</code> を押しながら操作キーを押す
+                </td>
+              </tr>
+              <tr>
+                <td><code>s</code> / <code>S</code></td>
+                <td>選んだコミットの詳細を縦分割 / 新しいタブで開く</td>
+              </tr>
+              <tr>
+                <td><code>d</code></td>
+                <td>現在のファイルの変更前後を新しいタブで比較</td>
+              </tr>
+              <tr>
+                <td><code>D</code></td>
+                <td>コミット全体の差分をファイル一覧付きで開く</td>
+              </tr>
+              <tr>
+                <td><code>r</code> / <code>R</code></td>
+                <td>
+                  選んだコミット / その親コミットの時点で Blame
+                  を再実行。ひとつ前の変更者を調べるなら <code>R</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+w c</code></td>
+                <td>Blame 一覧のウィンドウを閉じる</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="s02">
+          <h2><b>02</b>blink.cmp とスニペット</h2>
+          <h3 id="文字を入力中">文字を入力中</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Ctrl+j</code> / <code>Ctrl+k</code></td>
+                <td>次 / 前の補完候補を選ぶ</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+n</code> / <code>Ctrl+p</code></td>
+                <td>次 / 前の補完候補を選ぶ</td>
+              </tr>
+              <tr>
+                <td><code>Enter</code></td>
+                <td>選択候補を確定。確定できる候補がなければ改行</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+y</code></td>
+                <td>選択候補を確定。未選択なら先頭を採用</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+e</code></td>
+                <td>補完中の仮挿入を取り消し、メニューを閉じる</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+Space</code></td>
+                <td>補完を呼び出す。表示中は候補の説明を切り替える</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+b</code> / <code>Ctrl+f</code></td>
+                <td>候補の説明を上 / 下にスクロール</td>
+              </tr>
+              <tr>
+                <td><code>Tab</code> / <code>Shift+Tab</code></td>
+                <td>展開中のスニペットで次 / 前の入力欄へ</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            <code>con</code> の先頭候補が <code>console</code> なら、<code
+              >Enter</code
+            >
+            で <code>console</code>、<code>Ctrl+e</code> で <code>con</code>。
+            入力欄で候補が邪魔なときは <code>Ctrl+e</code> →
+            <code>Tab</code>。最後の欄を抜けると移動は終了。
+          </p>
+          <h3 id="テンプレートを展開する">テンプレートを展開する</h3>
+          <p>
+            候補の種類がスニペットのものを選び、<code>Enter</code>
+            で展開する。各欄は入力して <code>Tab</code>。
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>ファイル・入力語</th>
+                <th>入力順</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Markdown <code>table</code></td>
+                <td>見出し3列 → データ3列 → 表の次の行</td>
+              </tr>
+              <tr>
+                <td>Markdown <code>3x2table</code></td>
+                <td>見出しを含めて3行2列。左から右、上から下</td>
+              </tr>
+              <tr>
+                <td>Markdown <code>link</code></td>
+                <td>表示テキスト → URL → リンクの後ろ</td>
+              </tr>
+              <tr>
+                <td>Markdown <code>codeblock</code></td>
+                <td>言語名 → コード本文</td>
+              </tr>
+              <tr>
+                <td>TypeScript <code>function</code></td>
+                <td>関数名 → 引数名 → 型 → 関数本体</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            既存の表では
+            <code>Tab</code>
+            でセル移動できない。関数呼び出しで括弧だけ補完された場合は、
+            <code>gK</code> で引数の型と順番を確認し、引数をカンマで区切る。
+          </p>
+          <h3 id="コマンドライン">コマンドライン「:」</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Ctrl+j</code> / <code>Ctrl+k</code></td>
+                <td>次 / 前の候補を選ぶ</td>
+              </tr>
+              <tr>
+                <td><code>Tab</code> / <code>Shift+Tab</code></td>
+                <td>候補を順送り / 逆送り。候補が1件なら確定</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+y</code></td>
+                <td>補完候補を確定して入力を続ける</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+e</code></td>
+                <td>補完を取り消す</td>
+              </tr>
+              <tr>
+                <td><code>Enter</code></td>
+                <td>
+                  選択した候補を確定して実行。未選択なら入力した内容をそのまま実行
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            <strong>ファイルを開く</strong>　<code>:e doc</code> →
+            <code>docs/</code> を選択 → <code>Ctrl+y</code> → ファイル名を選択 →
+            <code>Enter</code>。
+          </p>
+        </section>
+
+        <section id="s03">
+          <h2><b>03</b>Snacks Picker で探す</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>開くもの</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>;f</code> / <code>;g</code></td>
+                <td>ファイル名検索 / ファイルの内容を横断検索</td>
+              </tr>
+              <tr>
+                <td><code>;b</code> / <code>;d</code></td>
+                <td>バッファ一覧 / 診断一覧</td>
+              </tr>
+              <tr>
+                <td><code>;s</code> / <code>;S</code></td>
+                <td>現在の文書 / ワークスペースのシンボル</td>
+              </tr>
+              <tr>
+                <td><code>;h</code> / <code>;k</code></td>
+                <td>ヘルプのタグ / 登録済みキーマップ</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3 id="検索窓と結果リスト">検索窓と結果リスト</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Ctrl+j</code> / <code>Ctrl+k</code></td>
+                <td>次 / 前の候補を選ぶ</td>
+              </tr>
+              <tr>
+                <td><code>Enter</code></td>
+                <td>
+                  選択した候補を決定する。実行される操作は開いている一覧によって異なる
+                </td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+d</code> / <code>Ctrl+u</code></td>
+                <td>結果リストを下 / 上にスクロール</td>
+              </tr>
+              <tr>
+                <td><code>Tab</code> / <code>Shift+Tab</code></td>
+                <td>複数選択を切り替えながら次 / 前へ</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+s</code> / <code>Ctrl+v</code></td>
+                <td>ファイルを上下 / 左右分割で開く</td>
+              </tr>
+              <tr>
+                <td><code>Alt+w</code></td>
+                <td>検索窓・リスト・プレビュー間でフォーカスを移す</td>
+              </tr>
+              <tr>
+                <td><code>ss</code> / <code>sv</code></td>
+                <td>結果リスト側で上下 / 左右分割して開く</td>
+              </tr>
+              <tr>
+                <td><code>Alt+h</code> / <code>Alt+i</code></td>
+                <td>隠しファイル / 除外対象の表示を切り替える</td>
+              </tr>
+              <tr>
+                <td><code>Alt+p</code></td>
+                <td>プレビューの表示を切り替える</td>
+              </tr>
+              <tr>
+                <td><code>?</code></td>
+                <td>リストまたは検索窓のノーマルモードでヘルプを開く</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            <code>;f</code> と <code>;g</code> は隠しファイルも対象。検索窓で
+            <code>ss</code> と入力すると検索語になる。
+            ファイルを隣に開くなら、検索窓から直接 <code>Ctrl+v</code> が早い。
+          </p>
+          <h3 id="notifications">
+            通知履歴（Notification History）と Noice の使い分け
+          </h3>
+          <p>
+            起動時のエラーを見逃したら <code>Space n</code> →
+            <code>error</code> やプラグイン名で絞り込む →
+            プレビューで本文を確認。通知履歴に見つからなければ
+            <code>Space sna</code> で Noice のメッセージも探す。
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Space n</code></td>
+                <td>
+                  Snacks の通知履歴を新しい順に開く。履歴は Neovim
+                  を終了するまで残る
+                </td>
+              </tr>
+              <tr>
+                <td><code>Space un</code></td>
+                <td>表示中の通知をすべて閉じる。履歴は残る</td>
+              </tr>
+              <tr>
+                <td><code>Space snl</code></td>
+                <td>Noice の直近のメッセージを表示</td>
+              </tr>
+              <tr>
+                <td><code>Space snh</code></td>
+                <td>Noice の履歴でコマンドの出力やエラーを確認</td>
+              </tr>
+              <tr>
+                <td><code>Space sna</code></td>
+                <td>Noice が記録したすべてのメッセージを表示</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3 id="notification-picker">通知履歴の中で使うキー（Space n）</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>文字入力</td>
+                <td>通知のタイトル・本文・重要度で絞り込む</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+j</code> / <code>Ctrl+k</code></td>
+                <td>
+                  次 / 前の通知を選ぶ。選んだ通知の本文がプレビューに表示される
+                </td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+f</code> / <code>Ctrl+b</code></td>
+                <td>長い通知のプレビューを下 / 上にスクロール</td>
+              </tr>
+              <tr>
+                <td><code>Alt+p</code></td>
+                <td>プレビューの表示を切り替える</td>
+              </tr>
+              <tr>
+                <td><code>Enter</code></td>
+                <td>通知履歴を閉じる</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+c</code></td>
+                <td>入力モードで通知履歴を閉じる</td>
+              </tr>
+              <tr>
+                <td><code>q</code></td>
+                <td>ノーマルモードで通知履歴を閉じる</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3 id="snacks-explorer-を明示的に開いた場合の独自設定">
+            Snacks Explorer を明示的に開いた場合の独自設定
+          </h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>o</code></td>
+                <td>選択したファイルを Neovim で開く</td>
+              </tr>
+              <tr>
+                <td><code>e</code></td>
+                <td>親ディレクトリへ移動</td>
+              </tr>
+              <tr>
+                <td><code>w</code></td>
+                <td>現在の作業ディレクトリへ移動</td>
+              </tr>
+              <tr>
+                <td><code>g</code></td>
+                <td>プロジェクトルートへ移動</td>
+              </tr>
+              <tr>
+                <td><code>N</code></td>
+                <td>ファイルまたはディレクトリを新規作成</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            この表のキーは Snacks Explorer の一覧で使う。この環境で
+            <code>;e</code> を押すと、第4章の Telescope File Browser が開く。
+          </p>
+        </section>
+
+        <section id="s04">
+          <h2><b>04</b>Telescope File Browser でファイルを操作する</h2>
+          <h3 id="telescope-mode">起動とモードの切り替え</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>;e</code></td>
+                <td>
+                  現在のファイルがあるディレクトリをノーマルモードで開く。無名バッファでは作業ディレクトリから開く
+                </td>
+              </tr>
+              <tr>
+                <td><code>i</code></td>
+                <td>ノーマルモードから入力モードに移り、名前で絞り込む</td>
+              </tr>
+              <tr>
+                <td><code>Esc</code></td>
+                <td>入力モードからノーマルモードに戻る</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3 id="telescope-normal">ファイルブラウザーのノーマルモード</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>j</code> / <code>k</code></td>
+                <td>下 / 上へ1件移動</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+d</code> / <code>Ctrl+u</code></td>
+                <td>下 / 上へ10件ずつ移動</td>
+              </tr>
+              <tr>
+                <td><code>l</code> / <code>o</code></td>
+                <td>ディレクトリに入る、またはファイルを開く</td>
+              </tr>
+              <tr>
+                <td><code>h</code></td>
+                <td>親ディレクトリへ戻る</td>
+              </tr>
+              <tr>
+                <td><code>w</code> / <code>e</code></td>
+                <td>作業ディレクトリ / ホームへ移動</td>
+              </tr>
+              <tr>
+                <td><code>ss</code> / <code>sv</code></td>
+                <td>上下 / 左右分割で開く</td>
+              </tr>
+              <tr>
+                <td><code>N</code></td>
+                <td>
+                  新規作成。名前の末尾を <code>/</code> にするとディレクトリ
+                </td>
+              </tr>
+              <tr>
+                <td><code>r</code></td>
+                <td>名前を変更</td>
+              </tr>
+              <tr>
+                <td><code>m</code></td>
+                <td>ファイル・ディレクトリを移動</td>
+              </tr>
+              <tr>
+                <td><code>y</code></td>
+                <td>ファイル・ディレクトリをコピー</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+a</code></td>
+                <td>全選択を切り替える</td>
+              </tr>
+              <tr>
+                <td><code>d</code></td>
+                <td>選択対象を削除。複数選択に注意</td>
+              </tr>
+              <tr>
+                <td><code>q</code></td>
+                <td>ブラウザーを閉じる</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            隠しファイルを表示し、シンボリックリンクは
+            <code>&gt;&gt;</code> の後ろにリンク先を示す。
+          </p>
+        </section>
+
+        <section id="s05">
+          <h2><b>05</b>LSP と Lspsaga Finder でコードを読む</h2>
+          <p>
+            LSP が対応しているファイルで使う。まず調べたい名前にカーソルを置く。
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>編集画面</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>gd</code></td>
+                <td>定義・実装・参照を Finder にまとめて表示</td>
+              </tr>
+              <tr>
+                <td><code>gi</code> / <code>gr</code></td>
+                <td>実装だけ / 参照だけを Finder に表示</td>
+              </tr>
+              <tr>
+                <td><code>K</code> / <code>gK</code></td>
+                <td>説明を表示 / 関数の引数や型を確認</td>
+              </tr>
+              <tr>
+                <td><code>Space rn</code></td>
+                <td>シンボルをリネーム。従来の <code>Space cr</code> は無効</td>
+              </tr>
+              <tr>
+                <td><code>Space ca</code> / <code>Space cf</code></td>
+                <td>コードアクション / フォーマット</td>
+              </tr>
+              <tr>
+                <td><code>Space cd</code></td>
+                <td>現在行の診断を表示</td>
+              </tr>
+              <tr>
+                <td><code>[d</code> / <code>]d</code></td>
+                <td>前 / 次の診断へ</td>
+              </tr>
+              <tr>
+                <td><code>[e</code> / <code>]e</code></td>
+                <td>前 / 次のエラーへ</td>
+              </tr>
+              <tr>
+                <td><code>[w</code> / <code>]w</code></td>
+                <td>前 / 次の警告へ</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3 id="finder-内で使うキー">Finder 内で使うキー</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>o</code></td>
+                <td>グループを開閉、または選択した箇所を開く</td>
+              </tr>
+              <tr>
+                <td><code>[w</code></td>
+                <td>一覧とプレビューの間を移動</td>
+              </tr>
+              <tr>
+                <td><code>ss</code></td>
+                <td>一覧から上下分割で開く</td>
+              </tr>
+              <tr>
+                <td><code>sv</code></td>
+                <td>一覧から左右分割で開く</td>
+              </tr>
+              <tr>
+                <td><code>t</code></td>
+                <td>一覧から新しいタブで開く</td>
+              </tr>
+              <tr>
+                <td><code>q</code></td>
+                <td>Finder を閉じる</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>通常の編集画面で <code>[w</code> を押すと、前の警告に移動する。</p>
+          <h3 id="typescript-で-vtsls-が接続されているとき">
+            TypeScript で vtsls が接続されているとき
+          </h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>gD</code></td>
+                <td>ソースの定義へ移動</td>
+              </tr>
+              <tr>
+                <td><code>gR</code></td>
+                <td>ファイル単位の参照を検索</td>
+              </tr>
+              <tr>
+                <td><code>Space cM</code></td>
+                <td>不足している import を追加</td>
+              </tr>
+              <tr>
+                <td><code>Space cD</code></td>
+                <td>修正可能な診断を一括修正</td>
+              </tr>
+              <tr>
+                <td><code>Space cV</code></td>
+                <td>ワークスペースで使用する TypeScript のバージョンを選ぶ</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="s06">
+          <h2><b>06</b>Markdown と Obsidian</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Space mp</code></td>
+                <td>
+                  md-render.nvim で現在の画面をプレビューと編集に切り替える
+                </td>
+              </tr>
+              <tr>
+                <td><code>Space ms</code></td>
+                <td>編集画面の横にプレビューを開く</td>
+              </tr>
+              <tr>
+                <td><code>za</code></td>
+                <td>レンダリング画面でブロックを折りたたむ / 展開する</td>
+              </tr>
+              <tr>
+                <td><code>Space uc</code></td>
+                <td>
+                  編集画面でバッククォートなどの記号の省略表示を切り替える
+                </td>
+              </tr>
+              <tr>
+                <td><code>Space uw</code></td>
+                <td>現在のウィンドウの行折り返しを切り替える</td>
+              </tr>
+              <tr>
+                <td><code>Space mo</code></td>
+                <td>保存済みの Markdown を macOS の Obsidian で開く</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Obsidian に渡すときは元のファイルで <code>:w</code> →
+            <code>Space mo</code>。
+          </p>
+        </section>
+
+        <section id="s07">
+          <h2><b>07</b>ウィンドウ・バッファ・タブ</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>ss</code> / <code>sv</code></td>
+                <td>ウィンドウを上下 / 左右に分割</td>
+              </tr>
+              <tr>
+                <td><code>sx</code></td>
+                <td>現在のウィンドウを閉じる</td>
+              </tr>
+              <tr>
+                <td>
+                  <code>sh</code> / <code>sj</code> / <code>sk</code> /
+                  <code>sl</code>
+                </td>
+                <td>左 / 下 / 上 / 右のウィンドウへ</td>
+              </tr>
+              <tr>
+                <td><code>Shift+←</code> / <code>Shift+→</code></td>
+                <td>幅を狭める / 広げる</td>
+              </tr>
+              <tr>
+                <td><code>Shift+↑</code> / <code>Shift+↓</code></td>
+                <td>高さを縮める / 広げる</td>
+              </tr>
+              <tr>
+                <td><code>=</code></td>
+                <td>分割ウィンドウの大きさを均等にする</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+n</code> / <code>Ctrl+p</code></td>
+                <td>次 / 前のバッファへ</td>
+              </tr>
+              <tr>
+                <td><code>Tab</code> / <code>Shift+Tab</code></td>
+                <td>次 / 前のタブへ</td>
+              </tr>
+              <tr>
+                <td><code>te</code> / <code>tx</code></td>
+                <td>新しいタブを開く / 現在のタブを閉じる</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+j</code> / <code>Ctrl+k</code></td>
+                <td>画面上のカーソル位置を保ちながら下 / 上にスクロール</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="s08">
+          <h2><b>08</b>編集と mini.surround</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>jj</code> / <code>ｊｊ</code> / <code>っｊ</code></td>
+                <td>挿入モードを抜ける</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+s</code></td>
+                <td>保存。挿入モードでは保存してノーマルモードへ</td>
+              </tr>
+              <tr>
+                <td><code>Ctrl+a</code></td>
+                <td>ノーマル・ビジュアルモードで全選択</td>
+              </tr>
+              <tr>
+                <td><code>x</code></td>
+                <td>レジスタを上書きせずに1文字削除</td>
+              </tr>
+              <tr>
+                <td>選択して <code>p</code></td>
+                <td>貼り付けた後もレジスタの内容を保持</td>
+              </tr>
+              <tr>
+                <td><code>u</code> / <code>U</code></td>
+                <td>
+                  取り消し / やり直し。ノーマルモードの
+                  <code>Ctrl+r</code> は無効
+                </td>
+              </tr>
+              <tr>
+                <td><code>+</code> / <code>-</code></td>
+                <td>数値を増やす / 減らす</td>
+              </tr>
+              <tr>
+                <td><code>saiw)</code></td>
+                <td>
+                  単語を丸括弧で囲む。例：<code>price</code> →
+                  <code>(price)</code>
+                </td>
+              </tr>
+              <tr>
+                <td>選択して <code>sa"</code></td>
+                <td>選択範囲をダブルクォートで囲む</td>
+              </tr>
+              <tr>
+                <td><code>sd)</code> / <code>sr)]</code></td>
+                <td>丸括弧を外す / 丸括弧を角括弧に置き換える</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            <code>sa</code> は追加、<code>sd</code> は削除、<code>sr</code>
+            は置換。単独の <code>s</code> での Flash 起動は無効。
+          </p>
+        </section>
+
+        <section id="s09">
+          <h2><b>09</b>フローティングターミナル</h2>
+          <h3 id="terminal-open">ターミナルの表示・非表示と番号指定</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Ctrl+/</code></td>
+                <td>
+                  対象のターミナルを表示する。すでにその端末にフォーカスがあれば非表示にする
+                </td>
+              </tr>
+              <tr>
+                <td><code>1</code> → <code>Ctrl+/</code></td>
+                <td>ターミナル1を開く。編集画面で番号を省略した場合と同じ</td>
+              </tr>
+              <tr>
+                <td><code>2</code> → <code>Ctrl+/</code></td>
+                <td>ターミナル2を開く</td>
+              </tr>
+              <tr>
+                <td><code>3</code> → <code>Ctrl+/</code></td>
+                <td>ターミナル3を開く</td>
+              </tr>
+              <tr>
+                <td><code>Space /</code></td>
+                <td>起動済みの Snacks ターミナルを一覧から選んで表示する</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            番号は編集画面のノーマルモードで先に押す。同じプロジェクトルートで同じ番号を指定すると、起動済みの端末を再利用する。未起動なら新しく作成する。
+          </p>
+          <h3 id="terminal-directory">起動ディレクトリを指定する</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Space ft</code></td>
+                <td>プロジェクトルートでターミナルを開く</td>
+              </tr>
+              <tr>
+                <td><code>Space fT</code></td>
+                <td>現在の作業ディレクトリでターミナルを開く</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3 id="terminal-input">ターミナル入力モード</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Ctrl+\</code> → <code>Ctrl+n</code></td>
+                <td>ターミナルのノーマルモードに移る</td>
+              </tr>
+              <tr>
+                <td><code>Esc</code> を2回</td>
+                <td>ターミナルのノーマルモードに移る</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3 id="terminal-normal">ターミナルのノーマルモード</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>i</code></td>
+                <td>ターミナル入力モードに戻る</td>
+              </tr>
+              <tr>
+                <td><code>q</code></td>
+                <td>ターミナルを起動したまま非表示にする</td>
+              </tr>
+              <tr>
+                <td><code>j</code> / <code>k</code></td>
+                <td>カーソルを下 / 上に移動する</td>
+              </tr>
+              <tr>
+                <td><code>V</code></td>
+                <td>行単位のビジュアルモードに入り、現在行を選択する</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3 id="terminal-visual">ターミナルのビジュアルモード</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>キー</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>y</code></td>
+                <td>選択範囲をコピーし、ノーマルモードに戻る</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3 id="terminal-workflows">よく使うワークフロー</h3>
+          <p>
+            <strong>複数のターミナルを使い分ける</strong>　<code>Ctrl+/</code>
+            で端末1を開く → コマンドを実行 → <code>Ctrl+/</code> で非表示 →
+            編集画面で <code>2</code> → <code>Ctrl+/</code> で端末2を開く。
+          </p>
+          <p>
+            <strong>同じ端末で作業を再開する</strong>　<code>Esc</code> を2回 →
+            <code>q</code> で非表示 → <code>Space /</code> で元の端末を選ぶ。
+          </p>
+          <p>
+            <strong>コマンドの実行結果をコピーする</strong>　<code>Esc</code>
+            を2回 → <code>k</code> で目的の行へ → <code>V</code> で行選択 →
+            必要に応じて <code>j</code> / <code>k</code> で範囲を広げる →
+            <code>y</code> でコピー → <code>i</code> で端末入力に戻る。
+          </p>
+        </section>
+
+        <section id="s10">
+          <h2><b>10</b>キーの動作を調べる</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>確認したいこと</th>
+                <th>調べ方</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>現在の割り当て</td>
+                <td>
+                  <code>;k</code> → <code>blink.cmp</code> などの名前で絞る
+                </td>
+              </tr>
+              <tr>
+                <td>このバッファ限定のキー</td>
+                <td><code>:nmap &lt;buffer&gt;</code></td>
+              </tr>
+              <tr>
+                <td>ファイル送りの定義元</td>
+                <td>差分本文で <code>:verbose nmap ]f</code></td>
+              </tr>
+              <tr>
+                <td>補完の Enter</td>
+                <td>
+                  対象ファイルで一度挿入モードに入り、<code
+                    >:verbose imap &lt;CR&gt;</code
+                  >
+                </td>
+              </tr>
+              <tr>
+                <td>コマンドラインの Enter</td>
+                <td><code>:verbose cmap &lt;CR&gt;</code></td>
+              </tr>
+              <tr>
+                <td>組み込み操作と専用ヘルプ</td>
+                <td>
+                  <code>:help ]c</code> / <code>:help gitsigns.diff()</code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            <code>;k</code>
+            が拾うのは全体と現在のバッファに登録済みのマッピング。
+            一時的なキーは対象画面で確認する。マッピングがなくても組み込み操作は使える。
+          </p>
+          <h3 id="自分のメモ">自分のメモ</h3>
+          <ul>
+            <li>
+              <code>Ctrl+k</code>
+              は編集時に上へスクロール、補完中は前の候補。引数の確認には
+              <code>gK</code> を使う。
+            </li>
+            <li>
+              差分はファイル単位なら <code>f</code>、変更単位なら
+              <code>c</code>。前へは <code>[</code>、次へは
+              <code>]</code> を先に押す。
+            </li>
+          </ul>
+          <h3 id="更新時の確認先">更新時の確認先</h3>
+          <p>
+            <code>:e ~/dotfiles/docs/neovim-keymaps.html</code> でこの HTML
+            を直接編集する。保存後はブラウザで
+            <code>⌘R</code> を押して再読み込みする。
+          </p>
+          <p>
+            <code>~/dotfiles/.config/nvim/</code> 以下の
+            <code>lua/config/keymaps.lua</code
+            >、<code>lua/plugins/</code>、<code>after/ftplugin/</code>
+            で独自設定を確認する。プラグイン既定の操作は
+            <code>lazy-lock.json</code> の固定版で照合する。
+          </p>
+        </section>
+
+        <section id="s11">
+          <h2><b>11</b>AI への追記依頼</h2>
+          <p>
+            このメモは、自分で設定したキーと、普段の作業で使う手順を思い出すためのもの。追記するときは、やりたいことから必要なキーを選ぶ。
+          </p>
+          <h3 id="keymap-scope">掲載するキーマップの選び方</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>対象</th>
+                <th>掲載する内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>自分で追加・変更したキー</td>
+                <td>
+                  依頼範囲の独自設定を優先する。標準の割り当てを上書きした場合は現在の動作を載せる。無効化したキーは、混同しやすい場合に代替操作を添える。
+                </td>
+              </tr>
+              <tr>
+                <td>よく使うワークフロー</td>
+                <td>
+                  本人が指定した作業や既存のメモに沿って、開始から終了・復帰までに使うキーを選ぶ。手順に必要な
+                  Neovim、LazyVim、プラグインの標準操作も含める。
+                </td>
+              </tr>
+              <tr>
+                <td>専用画面や特定のモードで使うキー</td>
+                <td>
+                  一覧の検索では見つけにくい操作を優先する。例として、Git
+                  のファイル一覧と差分本文では、どちらにカーソルを置くかを明記する。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            第9章では、LazyVim で端末を開き、Snacks
+            で隠し、自分で設定した一覧から再表示する。このように、設定元が異なるキーも同じ作業の流れにまとめる。
+          </p>
+          <p>
+            標準キーの一括転載は避ける。第00章の「よく使う操作」には、本人がよく使うと明示した手順を載せる。
+          </p>
+          <h3 id="keymap-format">追記時の書式</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>内容</th>
+                <th>書き方</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>キーマップ</td>
+                <td>
+                  原則として「キー」「操作」の2列の表にする。操作キーは左列に置き、右列には動作を書く。
+                </td>
+              </tr>
+              <tr>
+                <td>操作の単位</td>
+                <td>
+                  1行につき1つの機能を記載する。名前変更・移動・コピーなど、目的が異なる操作は行を分ける。
+                </td>
+              </tr>
+              <tr>
+                <td>対になる操作</td>
+                <td>
+                  前後・上下・左右などは同じ行にまとめてよい。キーと操作の並びをそろえ、「
+                  / 」で区切る。
+                </td>
+              </tr>
+              <tr>
+                <td>キーの表記</td>
+                <td>
+                  キーは <code>code</code> で囲み、リーダーキーは
+                  <code>Space</code>
+                  と書く。大文字と小文字を区別し、同時押しは「+」、順に押すときは「→」を使う。
+                </td>
+              </tr>
+              <tr>
+                <td>操作対象・モード</td>
+                <td>
+                  画面やモードごとに小見出し（<code>h3</code>）や表を分ける。モードを切り替える操作には、どこからどこへ移るかを書く。
+                </td>
+              </tr>
+              <tr>
+                <td>ワークフロー</td>
+                <td>表の下に目的を短く書き、操作を実行順に「→」でつなぐ。</td>
+              </tr>
+              <tr>
+                <td>注意事項・補足</td>
+                <td>
+                  条件や例外を表の直下に短い文章で添える。上書きや削除を伴う場合は、対象と安全に閉じる方法も明記する。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <h3 id="keymap-review">追記前後の確認</h3>
+          <ul>
+            <li>
+              第10章の「更新時の確認先」で独自設定と標準設定を照合する。画面固有のキーは該当画面のヘルプや実装も調べる。確認できない動作は推測で追加せず、依頼者に伝える。
+            </li>
+            <li>
+              同じ画面・モード・キーの記載があれば既存の行を更新し、手書きのメモを残す。新しい章は目次のリンクと
+              <code>section</code> の <code>id</code> を対応させる。
+            </li>
+            <li>
+              この HTML
+              1ファイルで完結させる。既存のレイアウトを保ち、追加したキーと操作名で検索して、該当する表と小見出しが表示されることを確認する。
+            </li>
+          </ul>
+          <h3 id="keymap-request">AI に渡す依頼文のひな形</h3>
+          <p>［　］を置き換えて、現在の HTML と一緒に渡す。</p>
+          <p>
+            この HTML
+            の第11章に従い、［対象の機能・プラグイン］で［普段行う作業］をする手順を追記してください。自分で変更した［キー・設定ファイル］を優先し、［開始する画面］から［作業を終えて戻る画面］までに必要な標準操作と専用キーも確認してください。既存の記載と重なる部分は更新し、変更点と未確認の点を教えてください。
+          </p>
+        </section>
+      </main>
+    </div>
+    <script>
+      const one = (s) => document.querySelector(s),
+        all = (s) => Array.from(document.querySelectorAll(s)),
+        q = one("input"),
+        statusLine = one("[role=status]"),
+        sections = all("section"),
+        links = all("nav a");
+      function active() {
+        let i = sections.findLastIndex(
+          (s) => !s.hidden && s.getBoundingClientRect().top <= 135,
+        );
+        if (i < 0) i = sections.findIndex((s) => !s.hidden);
+        links.forEach((a, n) => a.classList.toggle("active", i === n));
+      }
+      function search() {
+        const t = q.value.trim().toLowerCase().split(/\s+/),
+          match = (e) =>
+            t.every((w) => e.textContent.toLowerCase().includes(w));
+        let count = 0;
+        sections.forEach((s, i) => {
+          let group = match(s.querySelector("h2")),
+            sub = group,
+            h = null,
+            show = group;
+          for (const e of s.children) {
+            if (e.tagName === "H2") continue;
+            if (e.tagName === "H3") {
+              h = e;
+              sub = group || match(h);
+              h.hidden = !sub;
+              show ||= sub;
+              continue;
+            }
+            const nodes = e.querySelectorAll("tbody tr,li");
+            let found = false;
+            for (const el of nodes) {
+              el.hidden = !(sub || match(el));
+              found ||= !el.hidden;
+            }
+            e.hidden = !(nodes.length ? found : sub || match(e));
+            if (!e.hidden) {
+              show = true;
+              if (h) h.hidden = false;
+            }
+          }
+          s.hidden = links[i].hidden = !show;
+          if (show) count++;
+        });
+        statusLine.hidden = !q.value.trim();
+        statusLine.textContent = count
+          ? count + " セクションに一致　Esc で解除"
+          : "一致する操作がありません。Esc で解除";
+        window.scrollTo(0, 0);
+        active();
+      }
+      q.addEventListener("input", search);
+      document.addEventListener("keydown", (e) => {
+        if (
+          e.key === "/" &&
+          document.activeElement !== q &&
+          !e.metaKey &&
+          !e.ctrlKey
+        ) {
+          e.preventDefault();
+          q.focus();
+        }
+        if (e.key === "Escape") {
+          q.value = "";
+          search();
+          q.blur();
+        }
+      });
+      addEventListener("scroll", active, { passive: true });
+      active();
+    </script>
+  </body>
+</html>

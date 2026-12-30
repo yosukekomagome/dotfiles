@@ -84,6 +84,20 @@ vim.keymap.set("n", ";k", function()
   Snacks.picker.keymaps()
 end, { desc = "Snacks keymaps" })
 
+--------------------------------------------------
+-- キーマップチートシートをmacOSがHTMLファイルに関連づけたアプリで開く
+--------------------------------------------------
+vim.keymap.set("n", ";K", function()
+  local path = vim.fn.expand("~/dotfiles/docs/neovim-keymaps.html")
+
+  if vim.fn.filereadable(path) == 0 then
+    vim.notify("チートシートが見つかりません: " .. path, vim.log.levels.WARN)
+    return
+  end
+
+  vim.ui.open(path)
+end, { desc = "Open Neovim Keymaps" })
+
 vim.keymap.set("n", ";s", function()
   Snacks.picker.lsp_symbols()
 end, { desc = "Snacks Document Symbols" })
